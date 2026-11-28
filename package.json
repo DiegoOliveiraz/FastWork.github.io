@@ -8,6 +8,7 @@
     "dev": "node --env-file=.env --watch ./src/server.js",
     "serve": "npx http-server -p 3000 -c-1",
     "test": "poku test",
+    "coverage": "c8 --reporter=lcov --reporter=text poku test",
     "test:integracao": "node test/integracao/vagas.integracao.mjs"
   },
   "repository": {
@@ -27,6 +28,7 @@
   },
   "homepage": "https://diegooliveiraz.github.io/FastWork.github.io/",
   "devDependencies": {
+    "c8": "^12.0.0",
     "http-server": "^14.1.1",
     "playwright": "^1.55.0",
     "poku": "^4.5.0"
