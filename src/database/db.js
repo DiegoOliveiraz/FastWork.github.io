@@ -8,6 +8,6 @@ if (!process.env.DATABASE_URL) {
 
 // `neon()` cria um cliente HTTP sem estado — ideal para funções serverless
 // (Vercel), porque não mantém conexão TCP aberta entre invocações.
-const sql = neon(process.env.DB_URL);
+const pg = neon(process.env.DB_URL);
 
-export default sql;
+export default pg;
