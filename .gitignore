@@ -5,7 +5,6 @@ node_modules/
 dist/
 build/
 .vscode/settings.json
-src/server.js
 build.js
 .github/workflows/deploy.yml
 
