@@ -96,6 +96,9 @@ describe("Vagas: permissões (barradas antes do banco)", () => {
       ["POST", "/api/vagas/1/candidaturas"],
       ["PATCH", "/api/vagas/1/encerrar"],
       ["PATCH", "/api/candidaturas/1/aprovar"],
+      ["PATCH", "/api/vagas/1/pausar"],
+      ["PATCH", "/api/vagas/1/reabrir"],
+      ["GET", "/api/candidaturas/1/historico"],
       ["GET", "/api/relatorios/demanda-oferta"],
     ]) {
       const resposta = await request(caminho, { method: metodo });
@@ -109,6 +112,15 @@ describe("Vagas: permissões (barradas antes do banco)", () => {
     assert.equal((await request("/api/vagas/1/encerrar", jsonOptions("PATCH", {}, tokenProfissional))).status, 403);
     assert.equal((await request("/api/candidaturas/1/aprovar", jsonOptions("PATCH", {}, tokenProfissional))).status, 403);
     assert.equal((await request("/api/vagas/minhas", jsonOptions("GET", undefined, tokenProfissional))).status, 403);
+    assert.equal((await request("/api/vagas/1/pausar", jsonOptions("PATCH", {}, tokenProfissional))).status, 403);
+    assert.equal((await request("/api/candidaturas/1/historico", jsonOptions("GET", undefined, tokenProfissional))).status, 403);
+  });
+
+  test("token sem emissor (iss) é recusado", async () => {
+    const jwt = (await import("jsonwebtoken")).default;
+    const semIss = jwt.sign({ id_usuario: 1, tipo: "empresa" }, process.env.JWT_SECRET, { algorithm: "HS256", expiresIn: "1h" });
+    const resposta = await request("/api/vagas/minhas", jsonOptions("GET", undefined, semIss));
+    assert.equal(resposta.status, 401);
   });
 
   test("empresa não se candidata", async () => {

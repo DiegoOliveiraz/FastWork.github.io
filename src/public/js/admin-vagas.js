@@ -85,9 +85,18 @@
     corpo.appendChild(contagens);
 
     const encerrada = vaga.st_vaga === "fechada";
+    const pausada = vaga.st_vaga === "pausada";
     const acoes = el("div", "d-flex flex-wrap gap-2");
     acoes.append(
       botao("btn-primary", "bi-people", `Candidatos (${vaga.total_candidaturas})`, () => abrirCandidatos(vaga)),
+      botao("btn-outline-primary", "bi-pencil", "Editar", () => abrirEdicao(vaga), encerrada),
+      botao(
+        pausada ? "btn-outline-success" : "btn-outline-warning",
+        pausada ? "bi-play-circle" : "bi-pause-circle",
+        pausada ? "Reabrir" : "Pausar",
+        () => alternarPausa(vaga),
+        encerrada,
+      ),
       botao("btn-outline-light", "bi-person-plus", "Sugestões", () => abrirSugestoes(vaga), encerrada),
       botao("btn-outline-danger", "bi-lock", "Fechar vaga", () => fecharVaga(vaga), encerrada),
     );
@@ -201,15 +210,16 @@
     if (c.ds_carta_apresentacao) pessoa.append(el("p", "small fst-italic mb-0", `“${c.ds_carta_apresentacao}”`));
 
     const acoes = el("td", "text-end");
+    const grupo = el("div", "d-flex flex-wrap gap-2 justify-content-end");
+    grupo.append(botao("btn-outline-light", "bi-clock-history", "Histórico", () => abrirHistorico(c)));
     const decidivel = ["pendente", "em_analise"].includes(c.st_candidatura) && vaga.st_vaga !== "fechada";
     if (decidivel) {
-      const grupo = el("div", "d-flex flex-wrap gap-2 justify-content-end");
       if (c.st_candidatura === "pendente") {
         grupo.append(botao("btn-outline-info", "bi-search", "Em análise", () => analisar(c)));
       }
       grupo.append(botao("btn-success", "bi-check2", "Aprovar", () => aprovar(c)));
-      acoes.appendChild(grupo);
     }
+    acoes.appendChild(grupo);
 
     tr.append(
       celula(el("span", "fw-bold", String(c.posicao))),
@@ -222,13 +232,13 @@
     return tr;
   }
 
-  async function carregarCandidatos() {
-    const resposta = await api(`/vagas/${vagaAberta.id_vaga}/candidaturas`);
-    if (!resposta.ok) {
-      mostrarAlerta($("alertaCandidatos"), "danger", mensagemDe(resposta, "Não foi possível carregar os candidatos."));
-      return;
-    }
-    const linhas = resposta.dados.candidatos.map((c) => linhaCandidato(c, vagaAberta));
+  // Candidatos chegam de 10 em 10, já na ordem da posição (RANK do servidor).
+  let candidatosNaTela = [];
+  let totalCandidatos = 0;
+  let proximaPagina = 1;
+
+  function desenharCandidatos() {
+    const linhas = candidatosNaTela.map((c) => linhaCandidato(c, vagaAberta));
     if (linhas.length === 0) {
       const vazia = el("tr");
       const td = el("td", "text-white-50 text-center", "Nenhuma candidatura ainda.");
@@ -237,10 +247,49 @@
       linhas.push(vazia);
     }
     $("tabelaCandidatos").replaceChildren(...linhas);
+    const faltam = totalCandidatos - candidatosNaTela.length;
+    $("blocoMaisCandidatos").classList.toggle("d-none", faltam <= 0);
+    $("btnMaisCandidatos").textContent = `Carregar mais (${faltam} restante(s))`;
+  }
+
+  async function buscarPagina(pagina) {
+    const resposta = await api(`/vagas/${vagaAberta.id_vaga}/candidaturas?pagina=${pagina}`);
+    if (!resposta.ok) {
+      mostrarAlerta($("alertaCandidatos"), "danger", mensagemDe(resposta, "Não foi possível carregar os candidatos."));
+      return null;
+    }
+    totalCandidatos = resposta.dados.total;
+    return resposta.dados.candidatos;
+  }
+
+  // Recarrega tudo que já estava na tela (após analisar ou aprovar), sem perder a paginação.
+  async function carregarCandidatos() {
+    const ate = Math.max(1, proximaPagina - 1);
+    let todos = [];
+    for (let p = 1; p <= ate; p += 1) {
+      const lista = await buscarPagina(p);
+      if (!lista) return;
+      todos = todos.concat(lista);
+    }
+    candidatosNaTela = todos;
+    proximaPagina = ate + 1;
+    desenharCandidatos();
+  }
+
+  async function carregarMaisCandidatos() {
+    $("btnMaisCandidatos").disabled = true;
+    const lista = await buscarPagina(proximaPagina);
+    $("btnMaisCandidatos").disabled = false;
+    if (!lista) return;
+    candidatosNaTela = candidatosNaTela.concat(lista);
+    proximaPagina += 1;
+    desenharCandidatos();
   }
 
   async function abrirCandidatos(vaga) {
     vagaAberta = vaga;
+    candidatosNaTela = [];
+    proximaPagina = 1;
     $("alertaCandidatos").replaceChildren();
     $("modalCandidatosTitulo").textContent = `Candidatos · vaga de ${FW.rotuloProfissao(vaga.nm_cargo)}`;
     modalCandidatos.show();
@@ -264,6 +313,129 @@
     }
     await Promise.all([carregarCandidatos(), recarregarTudo()]);
   }
+
+  // ── Pausar e reabrir ────────────────────────────────────────────────────────────
+  async function alternarPausa(vaga) {
+    const pausada = vaga.st_vaga === "pausada";
+    const aviso = pausada
+      ? "A vaga volta a aparecer para os profissionais."
+      : "A vaga sai da busca e não recebe novas candidaturas. Quem já se candidatou continua no processo.";
+    if (!window.confirm(`${pausada ? "Reabrir" : "Pausar"} a vaga de ${FW.rotuloProfissao(vaga.nm_cargo)}? ${aviso}`)) return;
+
+    const resposta = await api(`/vagas/${vaga.id_vaga}/${pausada ? "reabrir" : "pausar"}`, { metodo: "PATCH" });
+    if (!resposta.ok) {
+      mostrarAlerta($("alerta"), "danger", mensagemDe(resposta, "Não foi possível alterar a vaga."));
+    } else {
+      mostrarAlerta($("alerta"), "success", pausada ? "Vaga reaberta." : "Vaga pausada.");
+    }
+    await recarregarTudo();
+  }
+
+  // ── Editar vaga ─────────────────────────────────────────────────────────────────
+  // O tipo (profissão) não é editável: candidaturas já feitas dependem dele.
+  // Campos vazios são ignorados pelo servidor, então não dá para apagar um texto já salvo.
+  const modalEditar = new bootstrap.Modal($("modalEditarVaga"));
+  let vagaEditando = null;
+
+  function abrirEdicao(vaga) {
+    vagaEditando = vaga;
+    $("alertaEditar").replaceChildren();
+    $("formEditarVaga").classList.remove("was-validated");
+    $("modalEditarVagaTitulo").textContent = `Editar vaga de ${FW.rotuloProfissao(vaga.nm_cargo)}`;
+    $("eDescricao").value = vaga.ds_descricao ?? "";
+    $("eRequisitos").value = vaga.ds_requisitos ?? "";
+    $("eContrato").value = vaga.tp_contrato ?? "";
+    $("eModalidade").value = vaga.tp_modalidade ?? "";
+    $("eSalario").value = vaga.vl_salario ?? "";
+    $("eCidade").value = vaga.ds_cidade ?? "";
+    $("eEstado").value = vaga.ds_estado ?? "";
+    $("eAbertura").value = vaga.dt_publicacao ? paraInputLocal(new Date(vaga.dt_publicacao)) : "";
+    $("eEncerramento").value = vaga.dt_encerramento ? paraInputLocal(new Date(vaga.dt_encerramento)) : "";
+    modalEditar.show();
+  }
+
+  $("formEditarVaga").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const form = e.target;
+    $("alertaEditar").replaceChildren();
+    if (!form.checkValidity()) {
+      form.classList.add("was-validated");
+      return;
+    }
+
+    const abertura = FW.paraISO($("eAbertura").value);
+    const encerramento = FW.paraISO($("eEncerramento").value);
+    if (abertura && encerramento && new Date(encerramento) <= new Date(abertura)) {
+      mostrarAlerta($("alertaEditar"), "danger", "A data de encerramento deve ser depois da abertura.");
+      return;
+    }
+
+    const salario = $("eSalario").value;
+    $("btnSalvarEdicao").disabled = true;
+    const resposta = await api(`/vagas/${vagaEditando.id_vaga}`, {
+      metodo: "PUT",
+      corpo: {
+        ds_descricao: $("eDescricao").value.trim(),
+        ds_requisitos: $("eRequisitos").value.trim(),
+        tp_contrato: $("eContrato").value,
+        tp_modalidade: $("eModalidade").value,
+        vl_salario: salario === "" ? undefined : Number(salario),
+        ds_cidade: $("eCidade").value.trim(),
+        ds_estado: $("eEstado").value.trim(),
+        dt_publicacao: abertura,
+        dt_encerramento: encerramento,
+      },
+    });
+    $("btnSalvarEdicao").disabled = false;
+
+    if (!resposta.ok) {
+      mostrarAlerta($("alertaEditar"), "danger", mensagemDe(resposta, "Não foi possível salvar a vaga."));
+      return;
+    }
+    modalEditar.hide();
+    mostrarAlerta($("alerta"), "success", "Vaga atualizada.");
+    await recarregarTudo();
+  });
+
+  // ── Histórico da candidatura ────────────────────────────────────────────────────
+  const modalHistorico = new bootstrap.Modal($("modalHistorico"));
+
+  async function abrirHistorico(candidato) {
+    $("modalHistoricoTitulo").textContent = `Histórico · ${candidato.nm_usuario}`;
+    $("alertaHistorico").replaceChildren();
+    $("tabelaHistorico").replaceChildren();
+    modalHistorico.show();
+
+    const resposta = await api(`/candidaturas/${candidato.id_candidatura}/historico`);
+    if (!resposta.ok) {
+      mostrarAlerta($("alertaHistorico"), "danger", mensagemDe(resposta, "Não foi possível carregar o histórico."));
+      return;
+    }
+
+    const movimentos = resposta.dados.historico;
+    if (movimentos.length === 0) {
+      const tr = el("tr");
+      const td = el("td", "text-white-50 text-center", "Sem movimentações registradas.");
+      td.colSpan = 3;
+      tr.appendChild(td);
+      $("tabelaHistorico").replaceChildren(tr);
+      return;
+    }
+    $("tabelaHistorico").replaceChildren(...movimentos.map((h) => {
+      const tr = el("tr");
+      tr.append(
+        celula(el("span", "", FW.formatarData(h.dt_mudanca))),
+        celula(h.st_anterior
+          ? badge(FW.STATUS_CANDIDATURA[h.st_anterior] ?? ["bg-secondary", h.st_anterior])
+          : el("span", "text-white-50", "—")),
+        celula(badge(FW.STATUS_CANDIDATURA[h.st_novo] ?? ["bg-secondary", h.st_novo])),
+      );
+      return tr;
+    }));
+  }
+
+  $("btnMaisCandidatos").addEventListener("click", carregarMaisCandidatos);
 
   // ── Sugestões (subconsulta NOT EXISTS) ──────────────────────────────────────────
   async function abrirSugestoes(vaga) {

@@ -96,6 +96,20 @@ const vagaRepository = {
   // BD2 – consulta com JOIN + GROUP BY + agregação condicional (FILTER).
   // Equivale à VIEW vw_vagas_resumo de 002_bd2_vagas.sql: depois de criá-la no Neon,
   // troque o corpo por `SELECT * FROM vw_vagas_resumo WHERE id_empresa = $1`.
+  // Pausa ou reabre a vaga. Vaga pausada não recebe candidaturas, mas pode voltar a abrir.
+  // Vaga encerrada (fechada) não muda mais de situação.
+  async alterarSituacao(id_vaga, id_empresa, novaSituacao) {
+    return comTransacao(async (q) => {
+      const [atual] = await q("SELECT id_empresa, st_vaga FROM vagas WHERE id_vaga = $1 FOR UPDATE", [id_vaga]);
+      if (!atual) throw new ErroNegocio(404, "Vaga não encontrada");
+      if (atual.id_empresa !== id_empresa) throw new ErroNegocio(403, "Você não tem permissão para alterar esta vaga");
+      if (atual.st_vaga === "fechada") throw new ErroNegocio(409, "Vaga encerrada não pode mudar de situação");
+      if (atual.st_vaga === novaSituacao) throw new ErroNegocio(409, `A vaga já está ${novaSituacao}`);
+
+      await q("UPDATE vagas SET st_vaga = $2 WHERE id_vaga = $1", [id_vaga, novaSituacao]);
+    }).then(() => this.buscarPorId(id_vaga));
+  },
+
   async listarDaEmpresa(id_empresa) {
     return consultar(
       `SELECT ${COLUNAS_VAGA},

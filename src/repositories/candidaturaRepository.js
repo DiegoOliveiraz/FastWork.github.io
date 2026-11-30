@@ -158,12 +158,23 @@ const candidaturaRepository = {
   // BD2 – window function: RANK() ordena os candidatos por experiência (empate divide a posição).
   // Equivale a fn_ranking_candidatos(id_vaga) de 002_bd2_vagas.sql.
   // Só a empresa dona da vaga vê esta lista (inclui contato dos candidatos).
-  async listarPorVaga({ id_vaga, id_empresa }) {
+  // Paginação por LIMIT/OFFSET depois do RANK: a posição é calculada sobre todos os candidatos
+  // e só então a página é recortada. Devolve { candidatos, total } para o front montar "Carregar mais".
+  async listarPorVaga({ id_vaga, id_empresa, pagina = 1, porPagina = 10 }) {
     const [vaga] = await consultar("SELECT id_empresa FROM vagas WHERE id_vaga = $1", [id_vaga]);
     if (!vaga) throw new ErroNegocio(404, "Vaga não encontrada");
     exigirDona(vaga, id_empresa);
 
-    return consultar(
+    const [{ total }] = await consultar(
+      `SELECT COUNT(*)::int AS total
+         FROM candidaturas c
+         JOIN profissionais p ON p.id_profissional = c.id_profissional
+         JOIN usuarios u ON u.id_usuario = p.id_usuario
+        WHERE c.id_vaga = $1 AND u.st_ativo = true`,
+      [id_vaga],
+    );
+
+    const candidatos = await consultar(
       `SELECT c.id_candidatura, c.st_candidatura, c.ds_carta_apresentacao,
               (c.dt_candidatura AT TIME ZONE 'UTC') AS dt_candidatura,
               p.id_profissional, u.nm_usuario, u.ds_email, u.ds_telefone,
@@ -173,8 +184,33 @@ const candidaturaRepository = {
          JOIN profissionais p ON p.id_profissional = c.id_profissional
          JOIN usuarios u ON u.id_usuario = p.id_usuario
         WHERE c.id_vaga = $1 AND u.st_ativo = true
-        ORDER BY posicao, c.dt_candidatura`,
-      [id_vaga],
+        ORDER BY posicao, c.dt_candidatura
+        LIMIT $2 OFFSET $3`,
+      [id_vaga, porPagina, (pagina - 1) * porPagina],
+    );
+    return { candidatos, total };
+  },
+
+  // Linha do tempo de uma candidatura (tabela candidaturas_historico, criada pelo SQL opcional 002).
+  // Só a empresa dona da vaga vê o histórico.
+  async historico({ id_candidatura, id_empresa }) {
+    const [dona] = await consultar(
+      `SELECT v.id_empresa
+         FROM candidaturas c
+         JOIN vagas v ON v.id_vaga = c.id_vaga
+        WHERE c.id_candidatura = $1`,
+      [id_candidatura],
+    );
+    if (!dona) throw new ErroNegocio(404, "Candidatura não encontrada");
+    exigirDona(dona, id_empresa);
+
+    return consultar(
+      `SELECT st_anterior, st_novo,
+              to_char(dt_mudanca, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS dt_mudanca
+         FROM candidaturas_historico
+        WHERE id_candidatura = $1
+        ORDER BY dt_mudanca, id_historico`,
+      [id_candidatura],
     );
   },
 

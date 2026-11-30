@@ -282,3 +282,31 @@ A metodologia apresentada no PDF combina **Design Thinking** (empatia, definiç�
 
 Páginas: `src/views/vagas.html` (profissionais veem e se candidatam) e `src/views/admin-vagas.html` (painel da empresa).
 Detalhes de decisões, rotas e como rodar os testes: `LEIA-ME_LOTE6.md`.
+
+### Endpoints do painel de vagas (novos)
+
+| Método | Rota | Quem | O que faz |
+|---|---|---|---|
+| `PUT` | `/api/vagas/:id` | empresa dona | Edita descrição, requisitos, contrato, modalidade, salário, local e datas. Vaga fechada não pode ser editada. |
+| `PATCH` | `/api/vagas/:id/pausar` | empresa dona | Pausa a vaga: sai da busca e não recebe candidaturas. |
+| `PATCH` | `/api/vagas/:id/reabrir` | empresa dona | Reabre uma vaga pausada. |
+| `GET` | `/api/vagas/:id/candidaturas?pagina=1` | empresa dona | Lista candidatos de 10 em 10, já com a posição (RANK). Resposta traz `total`. |
+| `GET` | `/api/candidaturas/:id/historico` | empresa dona | Linha do tempo de mudanças de status (tabela `candidaturas_historico`, do SQL opcional 002). |
+
+## Integração contínua (CI)
+
+O workflow `.github/workflows/ci.yml` roda a cada PR e push na `main`:
+1. instala as dependências (`npm ci`);
+2. roda os testes com cobertura (`npm run coverage`, gera `coverage/lcov.info`);
+3. roda os testes de integração se o secret `DATABASE_TEST_URL` existir (use um branch de teste do Neon);
+4. envia a análise ao SonarQube/SonarCloud se `SONAR_TOKEN` existir.
+
+Secrets que o CI usa: `SONAR_TOKEN`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION`, `SONAR_HOST_URL` (opcional, padrão SonarCloud), `DATABASE_TEST_URL` (opcional), `JWT_SECRET_TESTE` (opcional).
+
+## Limitações conhecidas
+
+- **Token no `localStorage`:** o JWT fica no navegador para facilitar o protótipo. A alternativa mais segura é um cookie `httpOnly; Secure; SameSite=Lax`.
+- **Sem recuperação de senha e sem verificação de e-mail.**
+- **Edição de vaga:** campos vazios são ignorados pelo servidor, então não dá para apagar um texto já salvo.
+- **Listas sem paginação:** "minhas vagas" (empresa) e "minhas candidaturas" (profissional) ainda carregam tudo de uma vez.
+- **Administrador global:** a troca de `tp_usuario` é feita direto no banco (caminho comentado em `002_bd2_vagas.sql`).

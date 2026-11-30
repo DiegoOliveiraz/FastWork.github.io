@@ -13,6 +13,8 @@ import {
   atualizarVaga,
   criarVaga,
   encerrarVaga,
+  pausarVaga,
+  reabrirVaga,
   listarVagas,
   minhasVagas,
 } from "../controllers/vagaController.js";
@@ -20,6 +22,7 @@ import {
   analisarCandidatura,
   aprovarCandidatura,
   candidatar,
+  historicoCandidatura,
   listarCandidatos,
   minhasCandidaturas,
 } from "../controllers/candidaturaController.js";
@@ -42,6 +45,8 @@ vagaRoutes.get("/vagas/minhas", ...soEmpresa, minhasVagas);
 vagaRoutes.post("/vagas", ...soEmpresa, limiteEscrita, validarBody(vagaCriacaoSchema), criarVaga);
 vagaRoutes.put("/vagas/:id", ...soEmpresa, limiteEscrita, validarBody(vagaAtualizacaoSchema), atualizarVaga);
 vagaRoutes.patch("/vagas/:id/encerrar", ...soEmpresa, limiteEscrita, encerrarVaga);
+vagaRoutes.patch("/vagas/:id/pausar", ...soEmpresa, limiteEscrita, pausarVaga);
+vagaRoutes.patch("/vagas/:id/reabrir", ...soEmpresa, limiteEscrita, reabrirVaga);
 
 // ── Candidaturas ───────────────────────────────────────────────────────────────
 vagaRoutes.post(
@@ -50,6 +55,7 @@ vagaRoutes.post(
 );
 vagaRoutes.get("/vagas/:id/candidaturas", ...soEmpresa, listarCandidatos);
 vagaRoutes.get("/candidaturas/minhas", ...soProfissional, minhasCandidaturas);
+vagaRoutes.get("/candidaturas/:id/historico", ...soEmpresa, historicoCandidatura);
 vagaRoutes.patch("/candidaturas/:id/analisar", ...soEmpresa, limiteEscrita, analisarCandidatura);
 vagaRoutes.patch("/candidaturas/:id/aprovar", ...soEmpresa, limiteEscrita, aprovarCandidatura);
 

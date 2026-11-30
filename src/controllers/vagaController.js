@@ -95,3 +95,23 @@ export async function encerrarVaga(req, res) {
     responderErro(res, erro, "encerramento de vaga");
   }
 }
+
+// Pausa a vaga: ela sai da busca pública e não aceita novas candidaturas.
+export async function pausarVaga(req, res) {
+  try {
+    const vaga = await vagaRepository.alterarSituacao(idOuErro(req.params.id), req.empresa.id_empresa, "pausada");
+    res.json({ ok: true, msg: "Vaga pausada", vaga });
+  } catch (erro) {
+    responderErro(res, erro, "pausa de vaga");
+  }
+}
+
+// Reabre a vaga pausada.
+export async function reabrirVaga(req, res) {
+  try {
+    const vaga = await vagaRepository.alterarSituacao(idOuErro(req.params.id), req.empresa.id_empresa, "aberta");
+    res.json({ ok: true, msg: "Vaga reaberta", vaga });
+  } catch (erro) {
+    responderErro(res, erro, "reabertura de vaga");
+  }
+}

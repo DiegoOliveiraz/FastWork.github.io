@@ -198,9 +198,114 @@
               <tbody id="tabelaCandidatos"></tbody>
             </table>
           </div>
+          <div class="text-center mt-3 d-none" id="blocoMaisCandidatos">
+            <button type="button" class="btn btn-outline-primary btn-sm" id="btnMaisCandidatos">Carregar mais</button>
+          </div>
           <p class="text-white-50 small mt-3 mb-0">
             A posição (#) ordena por tempo de experiência. Aprovar um candidato rejeita os demais e encerra a vaga.
           </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: editar vaga -->
+  <div class="modal fade" id="modalEditarVaga" tabindex="-1" aria-labelledby="modalEditarVagaTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content bg-black border-primary text-light">
+        <div class="modal-header border-primary">
+          <h2 class="modal-title h5" id="modalEditarVagaTitulo">Editar vaga</h2>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <div id="alertaEditar"></div>
+          <form id="formEditarVaga" class="needs-validation" novalidate>
+            <div class="mb-3">
+              <label for="eDescricao" class="form-label">Descrição</label>
+              <textarea class="form-control" id="eDescricao" rows="3" maxlength="5000"></textarea>
+            </div>
+            <div class="mb-3">
+              <label for="eRequisitos" class="form-label">Requisitos</label>
+              <textarea class="form-control" id="eRequisitos" rows="3" maxlength="5000"></textarea>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-sm-4">
+                <label for="eContrato" class="form-label">Contrato</label>
+                <select class="form-select" id="eContrato">
+                  <option value="">Não alterar</option>
+                  <option value="CLT">CLT</option>
+                  <option value="PJ">PJ</option>
+                  <option value="freelance">Freelance</option>
+                  <option value="estagio">Estágio</option>
+                </select>
+              </div>
+              <div class="col-sm-4">
+                <label for="eModalidade" class="form-label">Modalidade</label>
+                <select class="form-select" id="eModalidade">
+                  <option value="">Não alterar</option>
+                  <option value="presencial">Presencial</option>
+                  <option value="remoto">Remoto</option>
+                  <option value="hibrido">Híbrido</option>
+                </select>
+              </div>
+              <div class="col-sm-4">
+                <label for="eSalario" class="form-label">Valor (R$)</label>
+                <input type="number" class="form-control" id="eSalario" min="0" step="0.01" />
+              </div>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-sm-8">
+                <label for="eCidade" class="form-label">Cidade</label>
+                <input type="text" class="form-control" id="eCidade" maxlength="100" />
+              </div>
+              <div class="col-sm-4">
+                <label for="eEstado" class="form-label">UF</label>
+                <input type="text" class="form-control" id="eEstado" maxlength="2" />
+              </div>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-sm-6">
+                <label for="eAbertura" class="form-label">Abertura</label>
+                <input type="datetime-local" class="form-control" id="eAbertura" />
+              </div>
+              <div class="col-sm-6">
+                <label for="eEncerramento" class="form-label">Encerramento</label>
+                <input type="datetime-local" class="form-control" id="eEncerramento" />
+              </div>
+            </div>
+            <div class="d-flex justify-content-end gap-2">
+              <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn btn-primary" id="btnSalvarEdicao">Salvar alterações</button>
+            </div>
+          </form>
+          <p class="text-white-50 small mt-3 mb-0">O tipo da vaga não muda depois de publicada: candidaturas já feitas dependem dele.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: histórico da candidatura -->
+  <div class="modal fade" id="modalHistorico" tabindex="-1" aria-labelledby="modalHistoricoTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+      <div class="modal-content bg-black border-primary text-light">
+        <div class="modal-header border-primary">
+          <h2 class="modal-title h5" id="modalHistoricoTitulo">Histórico</h2>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <div id="alertaHistorico"></div>
+          <div class="table-responsive">
+            <table class="table table-dark align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">Quando</th>
+                  <th scope="col">De</th>
+                  <th scope="col">Para</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaHistorico"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>

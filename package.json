@@ -44,5 +44,8 @@
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.0",
     "zod": "^4.6.7"
+  },
+  "overrides": {
+    "minimatch": "11.0.10"
   }
 }

@@ -29,13 +29,18 @@ export async function minhasCandidaturas(req, res) {
   }
 }
 
+const CANDIDATOS_POR_PAGINA = 10;
+
 export async function listarCandidatos(req, res) {
   try {
-    const candidatos = await candidaturaRepository.listarPorVaga({
+    const pagina = Math.max(1, Number.parseInt(req.query.pagina, 10) || 1);
+    const { candidatos, total } = await candidaturaRepository.listarPorVaga({
       id_vaga: idOuErro(req.params.id),
       id_empresa: req.empresa.id_empresa,
+      pagina,
+      porPagina: CANDIDATOS_POR_PAGINA,
     });
-    res.json({ ok: true, candidatos });
+    res.json({ ok: true, candidatos, pagina, por_pagina: CANDIDATOS_POR_PAGINA, total });
   } catch (erro) {
     responderErro(res, erro, "listagem de candidatos");
   }
@@ -62,5 +67,17 @@ export async function aprovarCandidatura(req, res) {
     res.json({ ok: true, msg: "Candidato aprovado e vaga encerrada", ...resultado });
   } catch (erro) {
     responderErro(res, erro, "aprovação de candidato");
+  }
+}
+
+export async function historicoCandidatura(req, res) {
+  try {
+    const historico = await candidaturaRepository.historico({
+      id_candidatura: idOuErro(req.params.id),
+      id_empresa: req.empresa.id_empresa,
+    });
+    res.json({ ok: true, historico });
+  } catch (erro) {
+    responderErro(res, erro, "histórico de candidatura");
   }
 }
