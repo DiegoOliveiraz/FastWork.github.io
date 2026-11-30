@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 
-if (!process.env.JWT_SECRET) {
+if (!process.env.JWT_SECRETS) {
   throw new Error(
     'JWT_SECRET não definida. Configure essa variável de ambiente (localmente no .env, e na Vercel em Environment Variables) com uma chave forte e aleatória.'
   );
