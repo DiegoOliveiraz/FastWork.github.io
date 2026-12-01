@@ -53,9 +53,9 @@ O Brasil tem uma das maiores taxas de informalidade do mundo, mas faltam ferrame
 | **Banco de dados** | **PostgreSQL hospedado na Neon**, acessado via `pg` e `@neondatabase/serverless`                                                                                   |
 | **Segurança**      | Dependências `bcryptjs` (hash de senha) e `jsonwebtoken` (JWT) no back-end                                                                                         |
 | **Modelagem**      | Modelo de Entidades e Relacionamentos (ER) como base do banco relacional                                                                                           |
-| **Gestão**         | Projeto conduzido com **Scrum**: 4 Sprints entre 10/08/2026 e 28/09/2026, Product Backlog priorizado e Kanban no GitHub Projects                                   |
+| **Gestão**         | **Scrum** em 4 Sprints (10/08/2026 a 28/09/2026); o artigo relata fluxo de branches/PRs, mas o board e os templates precisam ser confirmados nesta cópia |
 | **Requisitos**     | Backlog formal: RF-001 a RF-010, RNF-001 a RNF-003 e 5 histórias de usuário. **RF-006** e **RF-008** evoluíram para a versão 1.1                                   |
-| **Contratação**    | Requisitos de candidatura (RF-009), oferta direta (RF-010) e contrato eletrônico documentados; os endpoints ainda estão planejados                                 |
+| **Contratação**    | Candidaturas (RF-009) implementadas; oferta direta (RF-010) e contrato eletrônico documentados, mas ainda sem módulo completo |
 | **Validação**      | Teste SUS com 46 usuários: média **73,97 (Bom)**                                                                                                                   |
 
 > :information_source: O teste SUS foi aplicado sobre a versão anterior do protótipo, ainda com dados no navegador. A nota reflete a usabilidade da interface, não a integração com o banco.
@@ -90,7 +90,23 @@ O Brasil tem uma das maiores taxas de informalidade do mundo, mas faltam ferrame
 | **Back-end**       | Node.js, Express, CORS, dotenv                      | API da plataforma, configurada por variáveis de ambiente |
 | **Banco de dados** | PostgreSQL (Neon), `pg`, `@neondatabase/serverless` | Persistência relacional dos cadastros e demais dados     |
 | **Autenticação**   | `bcryptjs`, `jsonwebtoken`                          | Hash de senhas e tokens JWT                              |
-| **Publicação**     | GitHub Pages (front-end), Vercel (API serverless)   | Hospedagem e deploy                                      |
+| **Publicação**     | GitHub Pages, Vercel e workflow Azure Web App       | Vercel consta na arquitetura; o workflow Azure existe, mas o deploy não foi confirmado |
+
+---
+
+## :books: Banco de dados: consultas e transações (BD2/DBE2)
+
+O acesso ao PostgreSQL fica nos repositórios de `src/repositories/`. Nesta cópia do projeto há consultas relacionais e transações para aprovação de candidaturas e atualização de dados de usuário/perfil:
+
+- **Consultas com múltiplas tabelas:** `JOIN`/`LEFT JOIN`, `GROUP BY` e agregações como `COUNT`, por exemplo nas listagens de vagas e candidaturas.
+- **Subconsultas e CTEs:** o fluxo de aprovação de candidatura usa subconsultas, `NOT EXISTS` e CTEs para fechar a vaga, aprovar uma candidatura e rejeitar as demais pendentes/em análise.
+- **Transações:** `sql.transaction(...)` agrupa a aprovação da candidatura e, nos métodos `updateWithUsuario`, a atualização dos dados de usuário e de empresa ou profissional.
+
+**Regra atual para nomes de vagas:** cargos repetidos são permitidos, inclusive para a mesma empresa. `vagas.nm_cargo` é obrigatório, mas não possui restrição `UNIQUE`; para esse campo, a aplicação valida o preenchimento e o limite de 150 caracteres.
+
+**Diferença em relação ao artigo:** o artigo relata três transações de negócio, histórico de candidaturas, triggers, procedure, função de ranqueamento, view e migrations numeradas. Esses itens não foram localizados nesta cópia do repositório; aqui, o schema disponível é `src/database/schema.sql` e `src/database/seed-categorias.sql`. Portanto, não são descritos como recursos confirmados nesta versão.
+
+Arquivos de referência: `src/database/schema.sql`, `src/repositories/vagaRepository.js`, `src/repositories/empresaRepository.js` e `src/repositories/profissionalRepository.js`.
 
 ---
 
@@ -102,6 +118,9 @@ FastWork.github.io/
 ├── package.json                # Scripts e dependências
 ├── .env.example                # Modelo de variáveis de ambiente
 ├── vercel.json                 # Deploy da API na Vercel
+├── sonar-project.properties    # Configuração local do SonarQube
+├── .github/workflows/          # Workflows do GitHub Actions
+├── test/                       # Testes existentes
 └── src/
     ├── app.js                  # Configuração do Express e páginas
     ├── server.js               # Inicialização local
@@ -203,22 +222,19 @@ Os painéis são servidos pelo Express e precisam da API e do banco ativos:
 
 O PDF apresenta a evolução planejada e os entregáveis do projeto. Nem tudo que aparece nele está implementado no repositório atual:
 
-| Item apresentado no PDF                 | Situação no código                                                                                   |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Frontend HTML/CSS/JS e Bootstrap        | Implementado                                                                                         |
-| API Node.js/Express, CORS e JSON        | Implementado                                                                                         |
-| PostgreSQL/Neon e modelo relacional     | Implementado no schema e no cliente de banco                                                         |
-| Hash de senha com bcrypt e JWT          | Implementado                                                                                         |
-| Filtros e paginação de profissionais    | Implementado                                                                                         |
-| ViaCEP                                  | Implementado nos cadastros e no painel de APIs                                                       |
-| Publicação de vagas e candidaturas      | Aprovar uma candidatura fecha a vaga e rejeita as demais pendentes/em análise em uma transação       |
-| Contratos e relacionamentos do diagrama | Não há módulo executável correspondente                                                              |
-| Testes QSS com Poku/Playwright          | Suíte criada; `npm i` instala as dependências, mas `npm test` trava sem gerar relatório ou cobertura |
-| Notificações em tempo real/WebSockets   | Não implementadas                                                                                    |
-| Avaliações por estrelas e comentários   | Não implementadas                                                                                    |
-| Ciclos Scrum, sprints e papéis          | Documentação do processo, não funcionalidade do sistema                                              |
+| Item do artigo ou do projeto | Situação documentada |
+| ---------------------------- | -------------------- |
+| Front-end, API e PostgreSQL/Neon | Implementados nesta cópia, conforme a estrutura e os arquivos atuais |
+| Consultas e transações SQL | `JOIN`, agregações, subconsultas, CTEs e transações estão nos repositórios |
+| Triggers, procedure, função, view e migrations numeradas | Relatados no artigo, mas não localizados nesta cópia |
+| Testes e cobertura | O artigo relata 44% local; há testes/dependências, mas não há scripts de teste/cobertura no `package.json` |
+| SonarQube | O artigo relata duas análises reprovadas; existe configuração local, mas não há workflow Sonar neste checkout |
+| CI e fluxo de pull requests | Relatados no artigo; `CONTRIBUTING.md` e templates citados não foram localizados |
+| Azure | Há workflow para Azure Web App; o artigo deixa o deploy/ambiente por confirmar |
+| Contratos, notificações em tempo real e avaliações | Não há módulos correspondentes confirmados nesta cópia |
+| Sprints, papéis e impedimentos | Processo acadêmico descrito no artigo e no README; não é funcionalidade da aplicação |
 
-Portanto, o PDF descreve corretamente a direção arquitetural e parte da evolução do projeto, mas não representa integralmente o estado executável atual.
+O artigo registra entregas posteriores a algumas partes deste checkout. Para evitar apresentar relatório acadêmico como validação do código atual, o README identifica explicitamente o que foi **relatado no artigo** e o que foi **localizado nesta cópia**.
 
 ---
 
@@ -236,6 +252,73 @@ Aplicada via Google Forms (10 perguntas padrão, escala Likert), de forma remota
 
 ---
 
+## :microscope: Estudo de caso: impedimentos e qualidade
+
+Esta seção resume o artigo acadêmico sobre o desenvolvimento da FastWork com Scrum e a análise de qualidade. As métricas abaixo são as registradas no artigo; não foram reexecutadas durante esta atualização do README.
+
+### Método e contexto
+
+O artigo apresenta um estudo de caso qualitativo e descritivo sobre quatro Sprints, de **10/08 a 28/09/2026**, seguido por uma fase de saneamento orientada pelo SonarQube. Sua pergunta central é quais impedimentos e riscos surgiram e como o Scrum ajudou a identificá-los e tratá-los; o objetivo é descrever as Sprints, classificar os itens, avaliar seu tratamento e sugerir melhorias. A análise documental considerou o repositório, o Product Backlog, os resultados do SUS e os relatórios do SonarQube de **24/10/2026** e **01/12/2026**. Os impedimentos e riscos foram classificados em oito grupos: técnico, infraestrutura, usabilidade, negócio, segurança, confiabilidade, manutenção e qualidade de código.
+
+O texto diferencia **impedimento** (problema que já bloqueia o trabalho) de **risco** (evento incerto que pode afetar o projeto). A fundamentação aborda Scrum, gestão de riscos, SUS e análise estática/Quality Gate. Como os autores participaram do projeto, os registros podem refletir viés; a limitação principal é não haver tempo de abertura/resolução por impedimento. Trata-se de um único estudo de caso baseado em documentos do próprio projeto e o relatório do Sonar usa métricas resumidas, não a lista completa de apontamentos.
+
+### Impedimentos e tratamentos reportados
+
+| Grupo | Registro do artigo | Situação reportada |
+| ----- | ------------------ | ------------------ |
+| Técnico | Dados antes restritos ao navegador migrados para API e PostgreSQL | Tratado |
+| Infraestrutura | Integração entre back-end, banco Neon e publicação | Tratado |
+| Usabilidade | Avaliação com 46 usuários e SUS 73,97/100 | Mitigado |
+| Negócio | Modelo de receita ainda indefinido | Em aberto |
+| Segurança | Ações de proteção de credenciais e revisão de configurações | Em tratamento; dependem também de configurações nas contas externas |
+| Segurança | Medidas para reduzir riscos em recursos externos e links | Tratado, segundo o artigo |
+| Segurança | Reforço de autorização, validação, controles de requisição e exposição de dados | Tratado, segundo o artigo |
+| Confiabilidade | Remoção de arquivos legados considerados quebrados ou sem uso | Tratado, segundo o artigo |
+| Manutenção | Consolidação de páginas institucionais repetidas | Tratado, segundo o artigo |
+| Qualidade | Cobertura local, integração contínua e envio de resultados ao SonarQube | Em tratamento |
+
+### SonarQube
+
+O artigo registra que o Quality Gate foi reprovado nas duas análises:
+
+| Métrica | 24/10/2026 | 01/12/2026 | Meta/result. reportado |
+| ------- | ---------- | ---------- | ----------------------- |
+| Security | E (76 apontamentos) | B (79 apontamentos) | A |
+| Reliability | E (9 apontamentos) | A (0) | A |
+| Duplicações | 17,3% | 1,1% | Até 3% |
+| Coverage no SonarQube | Sem dado | Sem dado | Pelo menos 80% no código novo |
+| Maintainability | A (2 apontamentos) | A (0) | Manter |
+| Hotspots revisados | 100% | 100% | Manter |
+| Quality Gate | Reprovado | Reprovado | Aprovado |
+
+O artigo também relata **44% de cobertura medida localmente**; esse valor não chegou ao painel do SonarQube. A interpretação apresentada é que a nota de Security melhorou apesar do aumento na contagem de apontamentos, mas a lista atual precisa ser conferida no próprio painel. A causa exata da reprovação da reanálise não foi confirmada no relatório, e a explicação para os apontamentos de Reliability é apresentada pelos autores como hipótese.
+
+O arquivo `sonar-project.properties` existe e aponta para `localhost:9000`, com `src` como diretório de análise; sua presença não comprova que o projeto tenha sido analisado neste ambiente. O workflow local de Azure não executa uma análise SonarQube. No Quality Gate descrito pelo artigo, basta uma condição não atendida para reprovar a análise.
+
+### Entregas posteriores e sincronização com este repositório
+
+Segundo o artigo, as ações posteriores incluíram:
+
+- **Front-end:** hospedagem local dos recursos usados via CDN, revisão de links externos e renderização de dados em telas específicas.
+- **API:** controles de autorização, validação e tentativas, configuração de segurança/CORS e atualização do tratamento de senhas e tokens; o artigo relata que o `npm audit` não apontava vulnerabilidades em dependências de produção naquele momento.
+- **Confiabilidade/manutenção:** remoção de arquivos legados e consolidação de páginas institucionais; o artigo atribui a maior parte da duplicação às páginas repetidas.
+- **Testes/CI:** testes para respostas 401/403/409/429, validação de entrada e reversão de transações; cobertura de 44% medida localmente. A cobertura mínima de 80%, a integração dos testes de banco ao CI, as chaves do SonarQube e uma base de teste no Neon permaneciam pendentes.
+- **Credenciais:** rotação, limpeza do histórico e secret scanning ainda dependiam de ações nas contas externas.
+
+Para o banco, o artigo descreve três transações de negócio: candidatura com bloqueio da vaga e gravação do histórico, encerramento da vaga com atualização das candidaturas e aprovação de uma candidatura com rejeição das demais. Relata ainda triggers para datas e histórico, bloqueio de candidatura em vaga fechada, uma procedure de encerramento, uma função de ranqueamento, uma view de total de candidatos e consultas com subconsultas e `HAVING`, algumas expostas em rotas de relatório. O artigo também menciona a avaliação de `pg_trgm` para buscas com `ILIKE` iniciado por curinga. A edição/pausa/reabertura de vagas e a paginação de candidatos de 10 em 10 são relatadas; a execução da migration 002 e a administração global permaneciam pendentes.
+
+Há diferenças entre esse relato e os arquivos disponíveis nesta cópia do projeto. Não foram localizados aqui os scripts de migration citados no artigo, as implementações de triggers/procedure/função/view, `CONTRIBUTING.md`, modelos de issue/pull request ou um workflow de análise SonarQube. O `package.json` também não define scripts de teste ou de cobertura. Assim, os resultados do artigo são preservados como **resultados reportados**, não como validação independente do estado deste checkout.
+
+O artigo descreve um fluxo com *feature branches*, *pull requests* e cartões passando por *In Progress*, *Review* e *Done*. Nesta cópia, a documentação do Kanban registra **A Fazer, Em Andamento e Concluído**, mas os arquivos de convenção e templates citados no artigo não estão presentes. A proteção da branch principal, os badges e a configuração completa do board também são apontados como pendências.
+
+Para a publicação no Azure, o artigo deixa sem confirmação o sistema operacional, servidor web, localização do banco, emissão do certificado TLS e endereço público. Há um workflow de GitHub Actions para Azure Web App em `.github/workflows/main_fast-workprojects.yml`, mas a existência do arquivo não comprova que um deploy tenha sido concluído. A documentação deve ser atualizada quando o ambiente e o resultado forem confirmados.
+
+### Conclusões e próximos passos do artigo
+
+O artigo contabiliza **seis itens tratados, dois em tratamento, um mitigado e um em aberto**. Conclui que o Scrum ajudou a tratar os impedimentos técnicos das Sprints, mas que riscos de segurança e qualidade só ficaram evidentes depois da análise estática. Recomenda incluir critérios de qualidade e o Quality Gate na Definição de Pronto e registrar responsável e datas de abertura/resolução dos impedimentos. Entre os riscos e melhorias ainda citados estão o modelo de receita, a verificação de credenciais, a cobertura mínima, recuperação de senha, verificação de e-mail, sessão mais segura (o token ainda permanecia no `localStorage`), administração global e paginação de listas. Como trabalho futuro, sugere comparar projetos que registrem os tempos de resolução e avaliar o efeito de incluir o Quality Gate na Definição de Pronto.
+
+---
+
 ## :arrows_counterclockwise: Gestão ágil (Scrum)
 
 **Metodologia combinada:** Design Thinking (concepção) + Scrum (gestão) + SUS (avaliação).
@@ -247,7 +330,9 @@ Aplicada via Google Forms (10 perguntas padrão, escala Likert), de forma remota
 | **3**  | 05/09 – 19/09/2026 | Desenvolvimento, teste e validação | Protótipo funcional e teste SUS                                                       |
 | **4**  | 20/09 – 28/09/2026 | Refinamento e finalização          | Revisão de requisitos (RF-006 e RF-008 v1.1), refinamento do backlog, documentação    |
 
-**Ferramentas:** GitHub Projects (Kanban: A Fazer, Em Andamento, Concluído), Google Forms (SUS), mensagens e chamadas rápidas (alinhamentos).
+**Ferramentas:** GitHub Projects (Kanban planejado com A Fazer, Em Andamento e Concluído; configuração do board pendente, segundo o artigo), Google Forms (SUS), mensagens e chamadas rápidas (alinhamentos).
+
+O artigo relata a adoção de *feature branches* e *pull requests* e a criação de `CONTRIBUTING.md` e templates. Esses arquivos não foram encontrados nesta cópia do repositório; por isso, o fluxo é identificado como relatado no artigo, não como convenção verificável aqui.
 
 **Priorização:** prioridade **Alta** para os fluxos centrais (cadastro, autenticação, catálogo, vagas, candidatura e contrato) e para os 3 requisitos não funcionais. Prioridade **Média** para o preenchimento de endereço por CEP (RF-004).
 
@@ -293,7 +378,12 @@ Aplicada via Google Forms (10 perguntas padrão, escala Likert), de forma remota
 - [ ] Validar geração e assinatura do contrato eletrônico em ambiente real (RF-009 e RF-010)
 - [ ] Sistema de avaliação de profissionais (1 a 5 estrelas e comentário)
 - [ ] Filtros avançados por categoria, localização e disponibilidade
-- [ ] Executar a suíte QSS no CI e gerar relatório de cobertura
+- [ ] Configurar scripts de teste/cobertura e integrar o relatório ao CI e ao SonarQube
+- [ ] Sincronizar com este checkout as migrations, endpoints e documentação de branches/PRs relatados no artigo, após validar as entregas
+- [ ] Confirmar Quality Gate, chaves do SonarQube e base de teste no Neon
+- [ ] Confirmar o ambiente e o resultado do deploy no Azure
+- [ ] Registrar responsável, data de abertura e data de resolução dos impedimentos
+- [ ] Definir modelo de receita para o produto
 - [ ] Testes de usabilidade menores a cada Sprint
 - [ ] Migração completa dos fluxos simulados do frontend para a API
 
@@ -306,11 +396,11 @@ Este projeto foi desenvolvido como trabalho acadêmico interdisciplinar no curso
 | Etapa      | Disciplina                                                    | Documento                                                   |
 | ---------- | ------------------------------------------------------------- | ----------------------------------------------------------- |
 | 3º período | Programação para Todos                                        | Documentação original do protótipo (Design Thinking)        |
-| 4º período | Gerenciamento Ágil de Sistemas (Prof. Leonardo Dias da Silva) | Relatório Técnico: Aplicação da Metodologia Ágil no Projeto |
+| 4º período | Gerenciamento Ágil de Sistemas (Prof. Leonardo Dias da Silva) | **A Identificação e o Tratamento de Impedimentos no Desenvolvimento de Aplicações Web com Scrum: um Estudo de Caso na Plataforma FastWork** |
 
 **Ano:** 2026
 
-A metodologia apresentada no PDF combina **Design Thinking** (empatia, definição, ideação, prototipagem e teste) com organização ágil em sprints. O material também registra entregáveis de requisitos, banco de dados, arquitetura, qualidade e avaliação SUS; esses registros devem ser lidos como documentação acadêmica, enquanto a tabela de comparação acima representa o que foi confirmado no código.
+O artigo combina a experiência do projeto com conceitos de **Scrum**, diferença entre impedimentos e riscos, **System Usability Scale (SUS)** e análise estática/Quality Gate. Seu referencial cita o Scrum Guide, PMBOK, estudos sobre SUS, OWASP Top 10, SonarQube e Subresource Integrity (SRI). Os dados complementam a documentação do projeto; quando uma entrega não aparece nesta cópia, ela permanece identificada como relato do artigo, não como comportamento verificado.
 
 ---
 
