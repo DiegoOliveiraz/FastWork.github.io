@@ -6,8 +6,7 @@
   "scripts": {
     "start": "node ./src/server.js",
     "dev": "node --env-file=.env --watch ./src/server.js",
-    "serve": "npx http-server -p 3000 -c-1",
-    "test": "poku test"
+    "serve": "npx http-server -p 3000 -c-1" 
   },
   "repository": {
     "type": "git",
