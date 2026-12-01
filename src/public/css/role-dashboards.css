@@ -189,6 +189,14 @@ body.dashboard-page {
   text-align: center;
 }
 
+.dashboard-selection-note {
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 0.8rem;
+  padding: 0.8rem 1rem;
+  background: rgba(56, 189, 248, 0.08);
+  color: #bae6fd;
+}
+
 .dashboard-page footer {
   border-top: 1px solid var(--dash-border);
   color: var(--dash-muted);

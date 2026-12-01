@@ -1,5 +1,58 @@
 import sql from '../database/db.js';
 
+async function aprovarCandidatura(id_candidatura, id_usuario) {
+  const resultados = await sql.transaction([
+    sql`
+      WITH vaga_fechada AS (
+        UPDATE vagas v
+        SET st_vaga = 'fechada',
+            dt_encerramento = COALESCE(v.dt_encerramento, now())
+        WHERE v.id_vaga = (
+          SELECT v_alvo.id_vaga
+          FROM candidaturas c_alvo
+          JOIN vagas v_alvo ON v_alvo.id_vaga = c_alvo.id_vaga
+          JOIN empresas e ON e.id_empresa = v_alvo.id_empresa
+          WHERE c_alvo.id_candidatura = ${id_candidatura}
+            AND (${id_usuario}::integer IS NULL OR e.id_usuario = ${id_usuario})
+            AND c_alvo.st_candidatura IN ('pendente', 'em_analise')
+            AND v_alvo.st_vaga = 'aberta'
+        )
+          AND v.st_vaga = 'aberta'
+          AND NOT EXISTS (
+            SELECT 1
+            FROM candidaturas aprovada
+            WHERE aprovada.id_vaga = v.id_vaga
+              AND aprovada.st_candidatura = 'aprovada'
+          )
+        RETURNING v.id_vaga
+      ),
+      candidatura_aprovada AS (
+        UPDATE candidaturas c
+        SET st_candidatura = 'aprovada',
+            dt_atualizacao = now()
+        FROM vaga_fechada vf
+        WHERE c.id_candidatura = ${id_candidatura}
+          AND c.id_vaga = vf.id_vaga
+          AND c.st_candidatura IN ('pendente', 'em_analise')
+        RETURNING c.id_candidatura, c.id_vaga, c.st_candidatura, c.dt_atualizacao
+      ),
+      demais_rejeitadas AS (
+        UPDATE candidaturas c
+        SET st_candidatura = 'rejeitada',
+            dt_atualizacao = now()
+        FROM candidatura_aprovada ca
+        WHERE c.id_vaga = ca.id_vaga
+          AND c.id_candidatura <> ca.id_candidatura
+          AND c.st_candidatura IN ('pendente', 'em_analise')
+        RETURNING c.id_candidatura
+      )
+      SELECT id_candidatura, id_vaga, st_candidatura, dt_atualizacao
+      FROM candidatura_aprovada
+    `,
+  ]);
+  return resultados[0][0];
+}
+
 const vagaRepository = {
   async listCategories() {
     return await sql`
@@ -99,6 +152,7 @@ const vagaRepository = {
         c.st_candidatura,
         c.ds_carta_apresentacao,
         c.dt_candidatura,
+        v.st_vaga,
         p.id_profissional,
         p.ds_profissao,
         p.ds_cidade,
@@ -183,6 +237,10 @@ const vagaRepository = {
   },
 
   async updateApplicationStatusForCompany(id_candidatura, id_usuario, st_candidatura) {
+    if (st_candidatura === 'aprovada') {
+      return aprovarCandidatura(id_candidatura, id_usuario);
+    }
+
     const [candidatura] = await sql`
       UPDATE candidaturas c
       SET st_candidatura = ${st_candidatura},
@@ -192,6 +250,8 @@ const vagaRepository = {
       WHERE c.id_candidatura = ${id_candidatura}
         AND v.id_vaga = c.id_vaga
         AND e.id_usuario = ${id_usuario}
+        AND v.st_vaga = 'aberta'
+        AND c.st_candidatura IN ('pendente', 'em_analise')
       RETURNING c.id_candidatura, c.st_candidatura, c.dt_atualizacao
     `;
     return candidatura;
@@ -260,6 +320,10 @@ const vagaRepository = {
   },
 
   async updateApplicationStatusByAdmin(id_candidatura, st_candidatura) {
+    if (st_candidatura === 'aprovada') {
+      return aprovarCandidatura(id_candidatura, null);
+    }
+
     const [candidatura] = await sql`
       UPDATE candidaturas
       SET st_candidatura = ${st_candidatura},

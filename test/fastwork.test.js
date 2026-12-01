@@ -239,8 +239,9 @@ describe("9. Navegador com Playwright", () => {
   test("abre a página inicial e encontra o documento renderizado", async () => {
     // Testa a aplicação no navegador real, incluindo navegação e título da página.
     const running = await startApp();
-    const browser = await chromium.launch({ headless: true });
+    let browser;
     try {
+      browser = await chromium.launch({ headless: true });
       const page = await browser.newPage();
       const response = await page.goto(running.url, {
         waitUntil: "domcontentloaded",
@@ -249,7 +250,108 @@ describe("9. Navegador com Playwright", () => {
       assert.match(await page.title(), /FastWork/i);
       assert.equal(await page.locator("body").isVisible(), true);
     } finally {
-      await browser.close();
+      if (browser) await browser.close();
+      await closeApp(running.server);
+    }
+  });
+
+  test("confirma a contratação e atualiza o painel da empresa", async () => {
+    const running = await startApp();
+    let browser;
+    let contratacaoConcluida = false;
+    let statusEnviado;
+
+    try {
+      browser = await chromium.launch({ headless: true });
+      const page = await browser.newPage();
+      await page.addInitScript(() => {
+        localStorage.setItem(
+          "fastwork_session",
+          JSON.stringify({
+            token: "token-de-teste",
+            tipo: "empresa",
+            usuario: { tp_usuario: "empresa", nm_usuario: "Empresa Teste" },
+          }),
+        );
+      });
+
+      await page.route("**/api/categorias", (route) =>
+        route.fulfill({
+          contentType: "application/json",
+          body: JSON.stringify({ ok: true, categorias: [] }),
+        }),
+      );
+      await page.route("**/api/vagas/empresa", (route) =>
+        route.fulfill({
+          contentType: "application/json",
+          body: JSON.stringify({
+            ok: true,
+            vagas: [{
+              id_vaga: 1,
+              nm_cargo: "Desenvolvedor",
+              st_vaga: contratacaoConcluida ? "fechada" : "aberta",
+              total_candidaturas: 2,
+            }],
+          }),
+        }),
+      );
+      await page.route("**/api/vagas/1/candidaturas", (route) =>
+        route.fulfill({
+          contentType: "application/json",
+          body: JSON.stringify({
+            ok: true,
+            candidaturas: [
+              {
+                id_candidatura: 1,
+                st_candidatura: contratacaoConcluida ? "aprovada" : "pendente",
+                st_vaga: contratacaoConcluida ? "fechada" : "aberta",
+                nm_usuario: "Profissional aprovado",
+              },
+              {
+                id_candidatura: 2,
+                st_candidatura: contratacaoConcluida ? "rejeitada" : "em_analise",
+                st_vaga: contratacaoConcluida ? "fechada" : "aberta",
+                nm_usuario: "Outro profissional",
+              },
+            ],
+          }),
+        }),
+      );
+      await page.route("**/api/candidaturas/1/status", async (route) => {
+        statusEnviado = route.request().postDataJSON();
+        contratacaoConcluida = true;
+        await route.fulfill({
+          contentType: "application/json",
+          body: JSON.stringify({
+            ok: true,
+            candidatura: { id_candidatura: 1, st_candidatura: "aprovada" },
+          }),
+        });
+      });
+
+      await page.goto(`${running.url}/dashboard/empresa`);
+      await page.locator('[data-action="ver-candidatos"]').click();
+      await page.locator('[data-status-candidatura="1"]').selectOption("aprovada");
+      page.once("dialog", (dialog) => {
+        assert.match(dialog.message(), /fechará a vaga/i);
+        void dialog.accept();
+      });
+      await page.locator('[data-action="status-candidatura-empresa"][data-id="1"]').click();
+
+      const aviso = page.locator('.dashboard-selection-note:has-text("Esta vaga está fechada")');
+      await aviso.waitFor();
+      const estiloAviso = await aviso.evaluate((element) => {
+        const estilo = window.getComputedStyle(element);
+        return { fundo: estilo.backgroundColor, borda: estilo.borderRadius };
+      });
+      assert.deepEqual(statusEnviado, { st_candidatura: "aprovada" });
+      assert.equal(await page.locator('.dashboard-badge[data-status="aprovada"]').count(), 1);
+      assert.equal(await page.locator('.dashboard-badge[data-status="rejeitada"]').count(), 1);
+      assert.equal(await page.locator('[data-status-candidatura="1"]').isDisabled(), true);
+      assert.notEqual(estiloAviso.fundo, "rgba(0, 0, 0, 0)");
+      assert.ok(Number.parseFloat(estiloAviso.borda) > 0);
+    } finally {
+      if (browser) await browser.close();
       await closeApp(running.server);
     }
   });

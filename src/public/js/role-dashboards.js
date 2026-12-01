@@ -295,7 +295,14 @@ async function carregarCandidatosEmpresa(idVaga, cargo) {
     container.innerHTML = '<div class="dashboard-empty">Esta vaga ainda não recebeu candidaturas.</div>';
     return;
   }
-  container.innerHTML = dados.candidaturas.map((candidato) => `
+  const vagaFechada = dados.candidaturas[0].st_vaga === 'fechada';
+  const avisoSelecao = vagaFechada
+    ? '<div class="dashboard-selection-note mb-3">Esta vaga está fechada. As decisões sobre candidaturas não podem mais ser alteradas.</div>'
+    : '<div class="dashboard-selection-note mb-3">Ao aprovar um candidato, a vaga será fechada e as demais candidaturas pendentes ou em análise serão rejeitadas em conjunto.</div>';
+  container.innerHTML = avisoSelecao + dados.candidaturas.map((candidato) => {
+    const decisaoFinal = ['aprovada', 'rejeitada'].includes(candidato.st_candidatura);
+    const controlesDesativados = vagaFechada || decisaoFinal;
+    return `
     <article class="dashboard-item">
       <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
         <div>
@@ -309,14 +316,15 @@ async function carregarCandidatosEmpresa(idVaga, cargo) {
         </div>
         <div class="d-flex flex-column gap-2 flex-shrink-0">
           ${badge(candidato.st_candidatura)}
-          <select class="form-select form-select-sm" aria-label="Status da candidatura ${candidato.id_candidatura}" data-status-candidatura="${candidato.id_candidatura}">
+          <select class="form-select form-select-sm" aria-label="Status da candidatura ${candidato.id_candidatura}" data-status-candidatura="${candidato.id_candidatura}" ${controlesDesativados ? 'disabled' : ''}>
             ${opcoesStatusCandidatura(candidato.st_candidatura)}
           </select>
-          <button class="btn btn-sm btn-primary" data-action="status-candidatura-empresa" data-id="${candidato.id_candidatura}">Atualizar status</button>
+          <button class="btn btn-sm btn-primary" data-action="status-candidatura-empresa" data-id="${candidato.id_candidatura}" ${controlesDesativados ? 'disabled' : ''}>Atualizar status</button>
         </div>
       </div>
     </article>
-  `).join('');
+  `;
+  }).join('');
 }
 
 async function carregarProfissional() {
@@ -435,16 +443,28 @@ async function processarAcao(botao) {
   }
   if (action === 'status-candidatura-empresa' || action === 'status-candidatura-admin') {
     const seletor = document.querySelector(`[data-status-candidatura="${id}"]`);
+    const statusSelecionado = seletor.value;
+    if (
+      statusSelecionado === 'aprovada'
+      && !window.confirm(
+        'Aprovar este candidato fechará a vaga e rejeitará as outras candidaturas pendentes ou em análise. Deseja continuar?',
+      )
+    ) {
+      return;
+    }
     const endpoint = action === 'status-candidatura-admin'
       ? `/api/admin/candidaturas/${id}/status`
       : `/api/candidaturas/${id}/status`;
     await requisitar(endpoint, {
       method: 'PATCH',
-      body: JSON.stringify({ st_candidatura: seletor.value }),
+      body: JSON.stringify({ st_candidatura: statusSelecionado }),
     });
     mostrarAviso('Status da candidatura atualizado.', 'success');
     if (action === 'status-candidatura-admin') return carregarAdmin();
-    return carregarCandidatosEmpresa(vagaCandidaturasAberta, document.getElementById('tituloCandidaturas').textContent.replace('Candidatos · ', ''));
+    const idVaga = vagaCandidaturasAberta;
+    const cargo = document.getElementById('tituloCandidaturas').textContent.replace('Candidatos · ', '');
+    if (statusSelecionado === 'aprovada') await carregarEmpresa();
+    return carregarCandidatosEmpresa(idVaga, cargo);
   }
 }
 

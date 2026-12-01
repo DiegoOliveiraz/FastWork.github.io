@@ -228,7 +228,7 @@ O PDF apresenta a evolução planejada e os entregáveis do projeto. Nem tudo qu
 | Hash de senha com bcrypt e JWT          | Implementado                                                                                         |
 | Filtros e paginação de profissionais    | Implementado                                                                                         |
 | ViaCEP                                  | Implementado nos cadastros e no painel de APIs                                                       |
-| Publicação de vagas e candidaturas      | Fluxo básico implementado com validação de perfil e status                                            |
+| Publicação de vagas e candidaturas      | Aprovar uma candidatura fecha a vaga e rejeita as demais pendentes/em análise em uma transação       |
 | Contratos e relacionamentos do diagrama | Não há módulo executável correspondente                                                              |
 | Testes QSS com Poku/Playwright          | Suíte criada; `npm i` instala as dependências, mas `npm test` trava sem gerar relatório ou cobertura |
 | Notificações em tempo real/WebSockets   | Não implementadas                                                                                    |
