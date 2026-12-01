@@ -192,7 +192,7 @@ function renderizarUsuarios(usuarios) {
 function renderizarVagasAdmin(vagas) {
   const corpo = document.getElementById('vagasBody');
   if (!vagas.length) {
-    corpo.innerHTML = '<tr><td colspan="6"><div class="dashboard-empty">Nenhuma vaga cadastrada.</div></td></tr>';
+    corpo.innerHTML = '<tr><td colspan="7"><div class="dashboard-empty">Nenhuma vaga cadastrada.</div></td></tr>';
     return;
   }
   corpo.innerHTML = vagas.map((vaga) => {
@@ -200,6 +200,7 @@ function renderizarVagasAdmin(vagas) {
     return `
       <tr>
         <td><strong>${escapar(vaga.nm_cargo)}</strong><div class="small dashboard-muted">${escapar(vaga.tp_modalidade || 'Modalidade não informada')}</div></td>
+        <td>${escapar(vaga.nm_categoria || 'Sem categoria')}</td>
         <td>${escapar(vaga.nm_empresa)}</td>
         <td>${escapar([vaga.ds_cidade, vaga.ds_estado].filter(Boolean).join(' / ') || '—')}</td>
         <td>${Number(vaga.total_candidaturas) || 0}</td>
@@ -257,23 +258,34 @@ function renderizarVagasEmpresa(vagas) {
   }
   container.innerHTML = vagas.map((vaga) => {
     const proximo = vaga.st_vaga === 'fechada' ? 'aberta' : 'fechada';
+    const local = [vaga.ds_cidade, vaga.ds_estado].filter(Boolean).join(' / ') || 'Local não informado';
     return `
-      <article class="dashboard-item">
-        <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
-          <div>
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-              <h3 class="h5 mb-0">${escapar(vaga.nm_cargo)}</h3>${badge(vaga.st_vaga)}
+      <article class="dashboard-item company-vacancy-card">
+        <div class="company-vacancy-top">
+          <div class="company-vacancy-title-group">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <h3 class="h5 mb-0">${escapar(vaga.nm_cargo)}</h3>
+              ${badge(vaga.st_vaga)}
             </div>
-            <p class="dashboard-muted small mb-2">${escapar([vaga.ds_cidade, vaga.ds_estado].filter(Boolean).join(' / ') || 'Local não informado')} · ${formatarSalario(vaga.vl_salario)}</p>
-            <p class="mb-2">${escapar(vaga.ds_descricao || 'Sem descrição.')}</p>
-            <span class="dashboard-muted small">${Number(vaga.total_candidaturas) || 0} candidatura(s) · Publicada em ${formatarData(vaga.dt_publicacao || vaga.dt_criacao)}</span>
+            <span class="dashboard-category"><i class="bi bi-tag-fill" aria-hidden="true"></i>${escapar(vaga.nm_categoria || 'Sem categoria')}</span>
           </div>
-          <div class="d-flex align-items-start gap-2 flex-shrink-0">
+          <span class="company-vacancy-count">${Number(vaga.total_candidaturas) || 0} candidatura(s)</span>
+        </div>
+        <p class="company-vacancy-description">${escapar(vaga.ds_descricao || 'Sem descrição.')}</p>
+        <div class="company-vacancy-details">
+          <span><i class="bi bi-geo-alt" aria-hidden="true"></i>${escapar(local)}</span>
+          <span><i class="bi bi-cash-coin" aria-hidden="true"></i>${formatarSalario(vaga.vl_salario)}</span>
+          ${vaga.tp_modalidade ? `<span><i class="bi bi-laptop" aria-hidden="true"></i>${escapar(vaga.tp_modalidade)}</span>` : ''}
+          ${vaga.tp_contrato ? `<span><i class="bi bi-file-earmark-text" aria-hidden="true"></i>${escapar(vaga.tp_contrato)}</span>` : ''}
+        </div>
+        <div class="company-vacancy-footer">
+          <span class="dashboard-muted small">Publicada em ${formatarData(vaga.dt_publicacao || vaga.dt_criacao)}</span>
+          <div class="company-vacancy-actions">
             <button class="btn btn-sm btn-primary" data-action="ver-candidatos" data-id="${vaga.id_vaga}" data-cargo="${escapar(vaga.nm_cargo)}">
-              Candidatos
+              <i class="bi bi-people me-1" aria-hidden="true"></i>Candidatos
             </button>
             <button class="btn btn-sm btn-outline-light" data-action="status-vaga-empresa" data-id="${vaga.id_vaga}" data-status="${proximo}">
-              ${proximo === 'fechada' ? 'Fechar' : 'Reabrir'}
+              ${proximo === 'fechada' ? 'Fechar vaga' : 'Reabrir vaga'}
             </button>
           </div>
         </div>

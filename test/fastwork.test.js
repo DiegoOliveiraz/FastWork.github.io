@@ -289,6 +289,7 @@ describe("9. Navegador com Playwright", () => {
             vagas: [{
               id_vaga: 1,
               nm_cargo: "Desenvolvedor",
+              nm_categoria: "Tecnologia",
               st_vaga: contratacaoConcluida ? "fechada" : "aberta",
               total_candidaturas: 2,
             }],
@@ -330,6 +331,8 @@ describe("9. Navegador com Playwright", () => {
       });
 
       await page.goto(`${running.url}/dashboard/empresa`);
+      await page.getByText("Tecnologia", { exact: true }).waitFor();
+      assert.equal(await page.locator(".company-vacancy-card").count(), 1);
       await page.locator('[data-action="ver-candidatos"]').click();
       await page.locator('[data-status-candidatura="1"]').selectOption("aprovada");
       page.once("dialog", (dialog) => {

@@ -106,12 +106,14 @@ const vagaRepository = {
         v.st_vaga,
         v.dt_criacao,
         v.dt_publicacao,
+        cat.nm_categoria,
         COUNT(c.id_candidatura)::integer AS total_candidaturas
       FROM vagas v
       JOIN empresas e ON e.id_empresa = v.id_empresa
+      LEFT JOIN categorias cat ON cat.id_categorias = v.id_categoria
       LEFT JOIN candidaturas c ON c.id_vaga = v.id_vaga
       WHERE e.id_usuario = ${id_usuario}
-      GROUP BY v.id_vaga
+      GROUP BY v.id_vaga, cat.id_categorias, cat.nm_categoria
       ORDER BY v.dt_criacao DESC
     `;
   },
@@ -268,14 +270,17 @@ const vagaRepository = {
         v.ds_cidade,
         v.ds_estado,
         v.dt_criacao,
+        cat.nm_categoria,
         COUNT(c.id_candidatura)::integer AS total_candidaturas,
         e.id_empresa,
         COALESCE(e.nm_fantasia, e.nm_razao_social, u.nm_usuario) AS nm_empresa
       FROM vagas v
       JOIN empresas e ON e.id_empresa = v.id_empresa
       JOIN usuarios u ON u.id_usuario = e.id_usuario
+      LEFT JOIN categorias cat ON cat.id_categorias = v.id_categoria
       LEFT JOIN candidaturas c ON c.id_vaga = v.id_vaga
-      GROUP BY v.id_vaga, e.id_empresa, e.nm_fantasia, e.nm_razao_social, u.nm_usuario
+      GROUP BY v.id_vaga, cat.id_categorias, cat.nm_categoria,
+        e.id_empresa, e.nm_fantasia, e.nm_razao_social, u.nm_usuario
       ORDER BY v.dt_criacao DESC
     `;
   },

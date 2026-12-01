@@ -87,6 +87,120 @@ body.dashboard-page {
   color: var(--dash-text);
 }
 
+.company-form-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1.1rem 1.25rem;
+}
+
+.company-form-icon {
+  display: grid;
+  width: 2.8rem;
+  height: 2.8rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 0.9rem;
+  background: rgba(56, 189, 248, 0.12);
+  color: var(--dash-accent);
+  font-size: 1.25rem;
+}
+
+.company-vacancy-count {
+  border: 1px solid var(--dash-border);
+  border-radius: 999px;
+  padding: 0.4rem 0.75rem;
+  background: var(--dash-surface);
+  color: var(--dash-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.company-vacancy-card {
+  overflow: hidden;
+  border-color: rgba(56, 189, 248, 0.18);
+  background: linear-gradient(135deg, rgba(20, 36, 58, 0.96), rgba(11, 25, 42, 0.96));
+  transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.company-vacancy-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(56, 189, 248, 0.5);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.22);
+}
+
+.company-vacancy-top,
+.company-vacancy-footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.company-vacancy-title-group {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.dashboard-category {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 999px;
+  padding: 0.28rem 0.65rem;
+  background: rgba(56, 189, 248, 0.08);
+  color: #bae6fd;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.company-vacancy-description {
+  margin: 1rem 0;
+  color: #d7e1ee;
+  line-height: 1.6;
+}
+
+.company-vacancy-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.1rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--dash-border);
+  color: var(--dash-muted);
+  font-size: 0.85rem;
+}
+
+.company-vacancy-details span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.company-vacancy-details i {
+  color: var(--dash-accent);
+}
+
+.company-vacancy-footer {
+  align-items: center;
+  padding-top: 0.65rem;
+}
+
+.company-vacancy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.company-candidates-section {
+  padding: 1rem;
+  border: 1px solid var(--dash-border);
+  border-radius: 1rem;
+  background: rgba(8, 17, 31, 0.5);
+}
+
 .dashboard-page .form-control,
 .dashboard-page .form-select {
   border-color: var(--dash-border);
@@ -205,6 +319,24 @@ body.dashboard-page {
 @media (max-width: 767.98px) {
   .dashboard-heading {
     padding-top: 1.5rem;
+  }
+
+  .company-vacancy-top,
+  .company-vacancy-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .company-vacancy-actions {
+    width: 100%;
+  }
+
+  .company-vacancy-actions .btn {
+    flex: 1;
+  }
+
+  .company-candidates-section {
+    padding: 0.75rem;
   }
 
   .dashboard-page .table {
