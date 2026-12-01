@@ -182,24 +182,7 @@ Os painéis são servidos pelo Express e precisam da API e do banco ativos:
      ON candidaturas (id_vaga, st_candidatura, dt_candidatura DESC);
    ```
 
-4. Se a tabela `categorias` já existia antes da atualização, cadastre categorias (esta instrução pode ser repetida sem duplicar os nomes):
-
-   ```sql
-   INSERT INTO categorias (nm_categoria, ds_icone)
-   SELECT base.nm_categoria, base.ds_icone
-   FROM (VALUES
-     ('Casa', 'house'),
-     ('Limpeza', 'stars'),
-     ('Tecnologia', 'laptop'),
-     ('Pessoas', 'people'),
-     ('Transporte', 'truck'),
-     ('Beleza e eventos', 'camera')
-   ) AS base(nm_categoria, ds_icone)
-   WHERE NOT EXISTS (
-     SELECT 1 FROM categorias existente
-     WHERE lower(existente.nm_categoria) = lower(base.nm_categoria)
-   );
-   ```
+4. Execute `src/database/seed-categorias.sql` no Neon SQL Editor para garantir que as seis categorias padrão existam e estejam ativas. O script pode ser repetido com segurança.
 
 5. Para criar o primeiro ADM, cadastre uma conta normal pelo sistema e promova somente a conta escolhida no SQL Editor:
 
