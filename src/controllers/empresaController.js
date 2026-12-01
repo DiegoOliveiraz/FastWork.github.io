@@ -155,6 +155,12 @@ export async function obterEmpresa(req, res) {
     if (!empresa) {
       return res.status(404).json({ ok: false, erro: "Empresa não encontrada" });
     }
+    if (
+      req.usuarioLogado.tp_usuario !== 'admin'
+      && req.usuarioLogado.id_usuario !== empresa.id_usuario
+    ) {
+      return res.status(403).json({ ok: false, erro: 'Acesso negado ao perfil de outra empresa' });
+    }
     const { ds_senha, ...dados } = empresa;
     res.json({ ok: true, empresa: dados });
   } catch (erro) {
@@ -176,16 +182,25 @@ export async function atualizarEmpresa(req, res) {
     if (!empresa) {
       return res.status(404).json({ ok: false, erro: "Empresa não encontrada" });
     }
+    if (
+      req.usuarioLogado.tp_usuario !== 'admin'
+      && req.usuarioLogado.id_usuario !== empresa.id_usuario
+    ) {
+      return res.status(403).json({ ok: false, erro: 'Acesso negado ao perfil de outra empresa' });
+    }
 
     const dadosUsuario = { nm_usuario, ds_email, ds_telefone };
     if (ds_senha) {
       dadosUsuario.ds_senha = bcrypt.hashSync(ds_senha, 10);
     }
-    await usuarioRepository.update(empresa.id_usuario, dadosUsuario);
-
-    const atualizada = await empresaRepository.update(id, {
-      nm_fantasia, nm_razao_social, ds_setor, ds_site, ds_endereco, ds_cidade, ds_estado, ds_descricao,
-    });
+    const atualizada = await empresaRepository.updateWithUsuario(
+      id,
+      empresa.id_usuario,
+      dadosUsuario,
+      {
+        nm_fantasia, nm_razao_social, ds_setor, ds_site, ds_endereco, ds_cidade, ds_estado, ds_descricao,
+      },
+    );
 
     res.json({ ok: true, msg: "Empresa atualizada", empresa: atualizada });
   } catch (erro) {
@@ -200,6 +215,12 @@ export async function deletarEmpresa(req, res) {
     const empresa = await empresaRepository.readById(id);
     if (!empresa) {
       return res.status(404).json({ ok: false, erro: "Empresa não encontrada" });
+    }
+    if (
+      req.usuarioLogado.tp_usuario !== 'admin'
+      && req.usuarioLogado.id_usuario !== empresa.id_usuario
+    ) {
+      return res.status(403).json({ ok: false, erro: 'Acesso negado ao perfil de outra empresa' });
     }
     await usuarioRepository.deactivate(empresa.id_usuario);
     res.json({ ok: true, msg: "Empresa desativada" });

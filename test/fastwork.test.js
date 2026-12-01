@@ -135,10 +135,51 @@ describe("5. Rotas protegidas", () => {
       assert.equal(response.status, 401, path);
     }
   });
+
+  test("bloqueia um profissional nas rotas administrativas e empresariais", async () => {
+    const token = authMiddleware.gerarToken({
+      id_usuario: 7,
+      tp_usuario: "profissional",
+    });
+    const headers = { authorization: `Bearer ${token}` };
+
+    for (const path of [
+      "/api/admin/usuarios",
+      "/api/vagas/empresa",
+      "/api/usuarios",
+      "/api/empresas",
+    ]) {
+      const response = await request(path, { headers });
+      assert.equal(response.status, 403, path);
+    }
+  });
 });
 
-// 6. Testes dos repositórios usando banco separado.
-describe("6. Repositórios com banco separado", () => {
+// 6. Painéis por perfil.
+describe("6. Painéis por perfil", () => {
+  test("entrega as três páginas de dashboard", async () => {
+    for (const [path, role] of [
+      ["/dashboard/admin", "admin"],
+      ["/dashboard/empresa", "empresa"],
+      ["/dashboard/profissional", "profissional"],
+    ]) {
+      const response = await request(path);
+      assert.equal(response.status, 200, path);
+      assert.match(await response.text(), new RegExp(`data-role="${role}"`));
+    }
+
+    for (const path of [
+      "/src/public/css/role-dashboards.css",
+      "/src/public/js/role-dashboards.js",
+    ]) {
+      const response = await request(path);
+      assert.equal(response.status, 200, path);
+    }
+  });
+});
+
+// 7. Testes dos repositórios usando banco separado.
+describe("7. Repositórios com banco separado", () => {
   if (temBancoDeTeste) {
     test("consulta usuários, profissionais e empresas", async () => {
       // Testa os contratos básicos sem usar o banco de desenvolvimento.
@@ -171,8 +212,8 @@ describe("6. Repositórios com banco separado", () => {
   }
 });
 
-// 7. Testes das páginas HTTP.
-describe("7. Páginas HTTP", () => {
+// 8. Testes das páginas HTTP.
+describe("8. Páginas HTTP", () => {
   test("entrega as principais páginas HTML", async () => {
     // Testa status HTTP, conteúdo HTML e o redirecionamento de login.html.
     for (const path of [
@@ -193,8 +234,8 @@ describe("7. Páginas HTTP", () => {
   });
 });
 
-// 8. Testes de navegador com Playwright.
-describe("8. Navegador com Playwright", () => {
+// 9. Testes de navegador com Playwright.
+describe("9. Navegador com Playwright", () => {
   test("abre a página inicial e encontra o documento renderizado", async () => {
     // Testa a aplicação no navegador real, incluindo navegação e título da página.
     const running = await startApp();

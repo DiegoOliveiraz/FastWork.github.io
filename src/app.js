@@ -5,6 +5,8 @@ import cors from "cors";
 import usuarioRoutes from "./routes/usuarioRoutes.js";
 import empresaRoutes from "./routes/empresaRoutes.js";
 import profissionalRoutes from "./routes/profissionalRoutes.js";
+import vagaRoutes from "./routes/vagaRoutes.js";
+import adminRoutes from "./routes/adminRoutes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,6 +21,8 @@ app.use(express.static(path.join(__dirname, "..")));
 app.use("/api", usuarioRoutes);
 app.use("/api", empresaRoutes);
 app.use("/api", profissionalRoutes);
+app.use("/api", vagaRoutes);
+app.use("/api", adminRoutes);
 
 // Rotas HTML
 app.get("/", (req, res) =>
@@ -35,6 +39,15 @@ app.get("/login", (req, res) =>
 );
 app.get("/dashboard.html", (req, res) =>
   res.sendFile(path.join(__dirname, "views", "dashboard.html")),
+);
+app.get("/dashboard/profissional", (req, res) =>
+  res.sendFile(path.join(__dirname, "views", "dashboard-profissional.html")),
+);
+app.get("/dashboard/empresa", (req, res) =>
+  res.sendFile(path.join(__dirname, "views", "dashboard-empresa.html")),
+);
+app.get("/dashboard/admin", (req, res) =>
+  res.sendFile(path.join(__dirname, "views", "dashboard-admin.html")),
 );
 app.get("/empregos.html", (req, res) =>
   res.sendFile(path.join(__dirname, "views", "empregos.html")),

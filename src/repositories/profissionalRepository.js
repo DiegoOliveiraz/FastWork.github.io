@@ -60,6 +60,59 @@ const profissionalRepository = {
     `;
     return atualizado;
   },
+
+  async updateWithUsuario(id_profissional, id_usuario, dadosUsuario, dadosPerfil) {
+    const {
+      nm_usuario,
+      ds_email,
+      ds_telefone,
+      ds_senha,
+    } = dadosUsuario;
+    const {
+      ds_logradouro,
+      ds_cidade,
+      ds_estado,
+      ds_cep,
+      ds_profissao,
+      ds_resumo,
+      ds_linkedin,
+      nr_experiencia,
+      ds_habilidades,
+      st_disponibilidade,
+    } = dadosPerfil;
+
+    const resultados = await sql.transaction([
+      sql`
+        UPDATE usuarios SET
+          nm_usuario = COALESCE(${nm_usuario ?? null}, nm_usuario),
+          ds_email = COALESCE(${ds_email ?? null}, ds_email),
+          ds_senha = COALESCE(${ds_senha ?? null}, ds_senha),
+          ds_telefone = COALESCE(${ds_telefone ?? null}, ds_telefone),
+          dt_atualizacao = now()
+        WHERE id_usuario = ${id_usuario}
+        RETURNING id_usuario
+      `,
+      sql`
+        UPDATE profissionais SET
+          ds_logradouro = COALESCE(${ds_logradouro ?? null}, ds_logradouro),
+          ds_cidade = COALESCE(${ds_cidade ?? null}, ds_cidade),
+          ds_estado = COALESCE(${ds_estado ?? null}, ds_estado),
+          ds_cep = COALESCE(${ds_cep ?? null}, ds_cep),
+          ds_profissao = COALESCE(${ds_profissao ?? null}, ds_profissao),
+          ds_resumo = COALESCE(${ds_resumo ?? null}, ds_resumo),
+          ds_linkedin = COALESCE(${ds_linkedin ?? null}, ds_linkedin),
+          nr_experiencia = COALESCE(${nr_experiencia ?? null}, nr_experiencia),
+          ds_habilidades = COALESCE(${ds_habilidades ?? null}, ds_habilidades),
+          st_disponibilidade = COALESCE(${st_disponibilidade ?? null}, st_disponibilidade),
+          dt_atualizacao = now()
+        WHERE id_profissional = ${id_profissional}
+        RETURNING *
+      `,
+    ]);
+
+    return resultados[1][0];
+  },
+
   async readPaginated({ profissao, cidade, disponivel, limit, offset }) {
     const profissionais = await sql`
     SELECT

@@ -16,9 +16,29 @@ usuarioRoutes.post('/usuarios', cadastrarUsuario);
 usuarioRoutes.post('/login', loginUsuario);
 
 // Rotas protegidas
-usuarioRoutes.get('/usuarios', authMiddleware.validarToken, listarUsuarios);
-usuarioRoutes.get('/usuarios/:id', authMiddleware.validarToken, obterUsuario);
-usuarioRoutes.put('/usuarios/:id', authMiddleware.validarToken, atualizarUsuario);
-usuarioRoutes.delete('/usuarios/:id', authMiddleware.validarToken, deletarUsuario);
+usuarioRoutes.get(
+  '/usuarios',
+  authMiddleware.validarToken,
+  authMiddleware.exigirPerfil('admin'),
+  listarUsuarios,
+);
+usuarioRoutes.get(
+  '/usuarios/:id',
+  authMiddleware.validarToken,
+  authMiddleware.exigirPerfil('profissional', 'admin'),
+  obterUsuario,
+);
+usuarioRoutes.put(
+  '/usuarios/:id',
+  authMiddleware.validarToken,
+  authMiddleware.exigirPerfil('profissional', 'admin'),
+  atualizarUsuario,
+);
+usuarioRoutes.delete(
+  '/usuarios/:id',
+  authMiddleware.validarToken,
+  authMiddleware.exigirPerfil('profissional', 'admin'),
+  deletarUsuario,
+);
 
 export default usuarioRoutes;

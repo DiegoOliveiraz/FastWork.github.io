@@ -16,9 +16,29 @@ empresaRoutes.post('/empresas', cadastrarEmpresa);
 empresaRoutes.post('/login/empresa', loginEmpresa);
 
 // Rotas protegidas
-empresaRoutes.get('/empresas', authMiddleware.validarToken, listarEmpresas);
-empresaRoutes.get('/empresas/:id', authMiddleware.validarToken, obterEmpresa);
-empresaRoutes.put('/empresas/:id', authMiddleware.validarToken, atualizarEmpresa);
-empresaRoutes.delete('/empresas/:id', authMiddleware.validarToken, deletarEmpresa);
+empresaRoutes.get(
+  '/empresas',
+  authMiddleware.validarToken,
+  authMiddleware.exigirPerfil('admin'),
+  listarEmpresas,
+);
+empresaRoutes.get(
+  '/empresas/:id',
+  authMiddleware.validarToken,
+  authMiddleware.exigirPerfil('empresa', 'admin'),
+  obterEmpresa,
+);
+empresaRoutes.put(
+  '/empresas/:id',
+  authMiddleware.validarToken,
+  authMiddleware.exigirPerfil('empresa', 'admin'),
+  atualizarEmpresa,
+);
+empresaRoutes.delete(
+  '/empresas/:id',
+  authMiddleware.validarToken,
+  authMiddleware.exigirPerfil('empresa', 'admin'),
+  deletarEmpresa,
+);
 
 export default empresaRoutes;

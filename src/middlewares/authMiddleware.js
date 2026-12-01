@@ -1,12 +1,12 @@
 import jwt from 'jsonwebtoken';
 
-if (!process.env.JWT_SECRETS) {
+const JWT_SECRET = process.env.JWT_SECRET || process.env.JWT_SECRETS;
+
+if (!JWT_SECRET) {
   throw new Error(
     'JWT_SECRET não definida. Configure essa variável de ambiente (localmente no .env, e na Vercel em Environment Variables) com uma chave forte e aleatória.'
   );
 }
-
-const JWT_SECRET = process.env.JWT_SECRETS;
 
 const authMiddleware = {
   gerarToken(payload) {
@@ -25,7 +25,19 @@ const authMiddleware = {
     } catch (e) {
       return res.status(401).json({ ok: false, erro: 'Token inválido ou expirado' });
     }
-  }
+  },
+
+  exigirPerfil(...perfis) {
+    return (req, res, next) => {
+      if (!perfis.includes(req.usuarioLogado?.tp_usuario)) {
+        return res.status(403).json({
+          ok: false,
+          erro: 'Você não tem permissão para acessar este recurso',
+        });
+      }
+      next();
+    };
+  },
 };
 
 export default authMiddleware;

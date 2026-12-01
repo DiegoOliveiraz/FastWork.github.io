@@ -143,6 +143,12 @@ export async function obterUsuario(req, res) {
     if (!profissional) {
       return res.status(404).json({ ok: false, erro: 'Usuário não encontrado' });
     }
+    if (
+      req.usuarioLogado.tp_usuario !== 'admin'
+      && req.usuarioLogado.id_usuario !== profissional.id_usuario
+    ) {
+      return res.status(403).json({ ok: false, erro: 'Acesso negado ao perfil de outro usuário' });
+    }
     const { ds_senha, ...dados } = profissional;
     res.json({ ok: true, usuario: dados });
   } catch (erro) {
@@ -164,17 +170,27 @@ export async function atualizarUsuario(req, res) {
     if (!profissional) {
       return res.status(404).json({ ok: false, erro: 'Usuário não encontrado' });
     }
+    if (
+      req.usuarioLogado.tp_usuario !== 'admin'
+      && req.usuarioLogado.id_usuario !== profissional.id_usuario
+    ) {
+      return res.status(403).json({ ok: false, erro: 'Acesso negado ao perfil de outro usuário' });
+    }
 
     const dadosUsuario = { nm_usuario, ds_email, ds_telefone };
     if (ds_senha) {
       dadosUsuario.ds_senha = bcrypt.hashSync(ds_senha, 10);
     }
-    await usuarioRepository.update(profissional.id_usuario, dadosUsuario);
 
-    const atualizado = await profissionalRepository.update(id, {
-      ds_logradouro, ds_cidade, ds_estado, ds_cep, ds_profissao,
-      ds_resumo, ds_linkedin, nr_experiencia, ds_habilidades, st_disponibilidade,
-    });
+    const atualizado = await profissionalRepository.updateWithUsuario(
+      id,
+      profissional.id_usuario,
+      dadosUsuario,
+      {
+        ds_logradouro, ds_cidade, ds_estado, ds_cep, ds_profissao,
+        ds_resumo, ds_linkedin, nr_experiencia, ds_habilidades, st_disponibilidade,
+      },
+    );
 
     res.json({ ok: true, msg: 'Usuário atualizado', usuario: atualizado });
   } catch (erro) {
@@ -189,6 +205,12 @@ export async function deletarUsuario(req, res) {
     const profissional = await profissionalRepository.readById(id);
     if (!profissional) {
       return res.status(404).json({ ok: false, erro: 'Usuário não encontrado' });
+    }
+    if (
+      req.usuarioLogado.tp_usuario !== 'admin'
+      && req.usuarioLogado.id_usuario !== profissional.id_usuario
+    ) {
+      return res.status(403).json({ ok: false, erro: 'Acesso negado ao perfil de outro usuário' });
     }
     await usuarioRepository.deactivate(profissional.id_usuario);
     res.json({ ok: true, msg: 'Usuário desativado' });

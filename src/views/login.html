@@ -5,10 +5,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Login - FastWork</title>
-  <link rel="shortcut icon" href="../public/images/Logo_FAVICON.png" type="image/x-icon" />
+  <link rel="shortcut icon" href="/src/public/images/Logo_FAVICON.png" type="image/x-icon" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
-  <link rel="stylesheet" href="../public/css/contrast.css" />
+  <link rel="stylesheet" href="/src/public/css/contrast.css" />
   <style>
     body {
       background:
@@ -23,7 +23,7 @@
   <nav class="navbar navbar-dark navbar-expand-lg bg-black border-bottom border-primary">
     <div class="container">
       <a class="navbar-brand d-flex align-items-center gap-2" href="../../index.html">
-        <img src="../public/images/Logo_FAVICON.png" width="40" alt="Logo FastWork" />
+        <img src="/src/public/images/Logo_FAVICON.png" width="40" alt="Logo FastWork" />
         <span class="fw-bold fs-4">FastWork</span>
       </a>
       <div class="d-flex align-items-center gap-3 flex-wrap">
@@ -56,6 +56,10 @@
               <label class="btn btn-outline-primary" for="tipoEmpresa">
                 <i class="bi bi-building"></i> Empresa
               </label>
+              <input type="radio" class="btn-check" name="tipo" id="tipoAdmin">
+              <label class="btn btn-outline-primary" for="tipoAdmin">
+                <i class="bi bi-shield-lock"></i> ADM
+              </label>
             </div>
 
             <form id="formLogin" class="needs-validation" novalidate>
@@ -75,7 +79,7 @@
             </form>
 
             <p class="text-center mb-0">
-              Ainda não tem conta?
+              <span id="textoCadastro">Ainda não tem conta?</span>
               <a id="linkCadastro" href="formu.html" class="text-primary">Cadastre-se como Profissional</a>
             </p>
           </div>
@@ -138,7 +142,16 @@
     const SESSION_KEY = "fastwork_session";
 
     function tipoSelecionado() {
+      if (document.getElementById("tipoAdmin").checked) return "admin";
       return document.getElementById("tipoEmpresa").checked ? "empresa" : "profissional";
+    }
+
+    function destinoDoPainel(tipo) {
+      return {
+        admin: "/dashboard/admin",
+        empresa: "/dashboard/empresa",
+        profissional: "/dashboard/profissional",
+      }[tipo] || "/login";
     }
 
     function mostrarAlerta(tipo, msg) {
@@ -175,10 +188,18 @@
       document.querySelectorAll('input[name="tipo"]').forEach((radio) => {
         radio.addEventListener("change", () => {
           const link = document.getElementById("linkCadastro");
-          if (tipoSelecionado() === "empresa") {
+          const texto = document.getElementById("textoCadastro");
+          if (tipoSelecionado() === "admin") {
+            link.hidden = true;
+            texto.textContent = "Acesso administrativo";
+          } else if (tipoSelecionado() === "empresa") {
+            link.hidden = false;
+            texto.textContent = "Ainda não tem conta?";
             link.href = "cadastroem.html";
             link.textContent = "Cadastre-se como Empresa";
           } else {
+            link.hidden = false;
+            texto.textContent = "Ainda não tem conta?";
             link.href = "formu.html";
             link.textContent = "Cadastre-se como Profissional";
           }
@@ -186,7 +207,9 @@
       });
 
       const sessao = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
-      if (sessao) exibirPerfil(sessao.usuario, sessao.tipo);
+      if (sessao) {
+        window.location.replace(destinoDoPainel(sessao.tipo));
+      }
     });
 
     document.getElementById("formLogin").addEventListener("submit", async (e) => {
@@ -202,7 +225,11 @@
       const ds_email = document.getElementById("email").value.trim();
       const ds_senha = document.getElementById("senha").value;
       const tipo = tipoSelecionado();
-      const endpoint = tipo === "empresa" ? "/api/login/empresa" : "/api/login";
+      const endpoint = {
+        admin: "/api/login/admin",
+        empresa: "/api/login/empresa",
+        profissional: "/api/login",
+      }[tipo];
 
       const btn = document.getElementById("btnEntrar");
       btn.disabled = true;
@@ -223,7 +250,7 @@
         const usuario = data.usuario || data.empresa;
         localStorage.setItem(SESSION_KEY, JSON.stringify({ token: data.token, usuario, tipo }));
         mostrarAlerta("sucesso", "Login realizado com sucesso!");
-        setTimeout(() => exibirPerfil(usuario, tipo), 400);
+        setTimeout(() => window.location.assign(destinoDoPainel(tipo)), 350);
       } catch (erro) {
         mostrarAlerta("erro", "Não foi possível conectar ao servidor. Tente novamente.");
       } finally {

@@ -4,7 +4,7 @@ CREATE TABLE usuarios (
   ds_email        VARCHAR(150) NOT NULL UNIQUE,
   ds_senha        VARCHAR(255) NOT NULL,
   ds_telefone     VARCHAR(20),
-  tp_usuario      VARCHAR(20)  NOT NULL CHECK (tp_usuario IN ('profissional', 'empresa')),
+  tp_usuario      VARCHAR(20)  NOT NULL CHECK (tp_usuario IN ('profissional', 'empresa', 'admin')),
   st_ativo        BOOLEAN      NOT NULL DEFAULT true,
   dt_criacao      TIMESTAMP    NOT NULL DEFAULT now(),
   dt_atualizacao  TIMESTAMP
@@ -53,6 +53,22 @@ CREATE TABLE categorias (
   dt_criacao     TIMESTAMP NOT NULL DEFAULT now()
 );
 
+INSERT INTO categorias (nm_categoria, ds_icone)
+SELECT base.nm_categoria, base.ds_icone
+FROM (VALUES
+  ('Casa', 'house'),
+  ('Limpeza', 'stars'),
+  ('Tecnologia', 'laptop'),
+  ('Pessoas', 'people'),
+  ('Transporte', 'truck'),
+  ('Beleza e eventos', 'camera')
+) AS base(nm_categoria, ds_icone)
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM categorias existente
+  WHERE lower(existente.nm_categoria) = lower(base.nm_categoria)
+);
+
 CREATE TABLE vagas (
   id_vaga          SERIAL PRIMARY KEY,
   id_empresa       INTEGER NOT NULL REFERENCES empresas(id_empresa) ON DELETE CASCADE,
@@ -93,4 +109,7 @@ CREATE INDEX idx_vagas_empresa      ON vagas (id_empresa);
 CREATE INDEX idx_vagas_categoria    ON vagas (id_categoria);
 CREATE INDEX idx_vagas_status       ON vagas (st_vaga);
 CREATE INDEX idx_candidaturas_vaga  ON candidaturas (id_vaga);
-CREATE INDEX idx_candidaturas_prof  ON candidaturas (id_profissional)
+CREATE INDEX idx_candidaturas_prof  ON candidaturas (id_profissional);
+CREATE INDEX idx_vagas_empresa_status ON vagas (id_empresa, st_vaga, dt_criacao DESC);
+CREATE INDEX idx_candidaturas_prof_data ON candidaturas (id_profissional, dt_candidatura DESC);
+CREATE INDEX idx_candidaturas_vaga_status ON candidaturas (id_vaga, st_candidatura, dt_candidatura DESC);

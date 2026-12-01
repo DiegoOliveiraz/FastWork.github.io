@@ -70,14 +70,15 @@ O Brasil tem uma das maiores taxas de informalidade do mundo, mas faltam ferrame
 - **Endereço automático por CEP** (RF-004): integração com a API [ViaCEP](https://viacep.com.br/)
 - **Catálogo de categorias** (RF-005): grid responsivo (Pedreiro, Babá, Eletricista, Faxineira, Garçom etc.)
 - **Listagem de profissionais** (RF-006, v1.1): cards com foto, profissão, experiência, localização e disponibilidade
-- **Busca de vagas** (RF-007): tela e dados demonstrativos; consulta persistida ainda não está disponível na API
-- **Publicação de vagas** (RF-008, v1.1): requisito documentado, aguardando endpoints de vagas
-- **Candidatura pelo trabalhador** (RF-009): requisito documentado, aguardando módulo de candidaturas
+- **Busca de vagas** (RF-007): consulta persistida de vagas abertas
+- **Publicação de vagas** (RF-008, v1.1): empresas publicam e gerenciam o status das vagas
+- **Candidatura pelo trabalhador** (RF-009): profissionais se candidatam e acompanham o status
+- **Painéis por perfil**: empresa avalia candidatos; ADM gerencia usuários, vagas e candidaturas
 - **Oferta direta pela empresa** (RF-010): requisito documentado, aguardando módulo de ofertas e contratos
 - **Dicas de carreira**: conteúdo para o profissional melhorar sua visibilidade
 - **Modo claro/escuro** e **design responsivo** (mobile 320px+, tablet 768px+, desktop 1024px+)
 
-> ⚠️ **Nota técnica:** O repositório contém um backend funcional para usuários, profissionais e empresas, mas ainda não deve ser considerado pronto para produção. É necessário configurar `DATABASE_URL` e `JWT_SECRET`, corrigir a execução da suíte de testes, gerar cobertura, adicionar autorização por proprietário do recurso e implementar os módulos de vagas/candidaturas.
+> ⚠️ **Nota técnica:** O repositório contém um backend funcional para usuários, profissionais e empresas, com painéis de vagas e candidaturas. Ainda não deve ser considerado pronto para produção: configure `DB_URL` e `JWT_SECRET`, amplie os testes de integração e configure os controles operacionais do banco.
 
 ---
 
@@ -141,7 +142,7 @@ Preencha o `.env` com:
 
 | Variável       | Descrição                                    |
 | -------------- | -------------------------------------------- |
-| `DATABASE_URL` | URL de conexão do PostgreSQL na Neon         |
+| `DB_URL`       | URL de conexão do PostgreSQL na Neon         |
 | `JWT_SECRET`   | Chave usada para assinar os tokens           |
 | `PORT`         | Porta local da API (opcional; padrão `3000`) |
 
@@ -150,6 +151,70 @@ Preencha o `.env` com:
 O servidor fica disponível em `http://localhost:3000`. Sem as variáveis de ambiente do banco e do JWT, o backend não inicia. A página pode ser aberta diretamente para inspeção visual, mas os cadastros e logins dependem do servidor.
 
 Para ver só o front-end, basta abrir o `index.html` no navegador ou usar `npx serve .`.
+
+## Painéis por perfil e configuração do Neon
+
+Os painéis são servidos pelo Express e precisam da API e do banco ativos:
+
+- Profissional: `http://localhost:3000/dashboard/profissional`
+- Empresa: `http://localhost:3000/dashboard/empresa`
+- Administração: `http://localhost:3000/dashboard/admin`
+
+### Preparar o banco no Neon
+
+1. Abra o projeto no Neon e entre em **SQL Editor**.
+2. Se o banco ainda estiver vazio, execute `src/database/schema.sql` uma vez para criar as tabelas. Se as tabelas do FastWork já existem, não execute o schema inteiro novamente.
+3. Execute a migração de perfil administrativo:
+
+   ```sql
+   ALTER TABLE usuarios
+     DROP CONSTRAINT IF EXISTS usuarios_tp_usuario_check;
+
+   ALTER TABLE usuarios
+     ADD CONSTRAINT usuarios_tp_usuario_check
+     CHECK (tp_usuario IN ('profissional', 'empresa', 'admin'));
+
+   CREATE INDEX IF NOT EXISTS idx_vagas_empresa_status
+     ON vagas (id_empresa, st_vaga, dt_criacao DESC);
+   CREATE INDEX IF NOT EXISTS idx_candidaturas_prof_data
+     ON candidaturas (id_profissional, dt_candidatura DESC);
+   CREATE INDEX IF NOT EXISTS idx_candidaturas_vaga_status
+     ON candidaturas (id_vaga, st_candidatura, dt_candidatura DESC);
+   ```
+
+4. Se a tabela `categorias` já existia antes da atualização, cadastre categorias (esta instrução pode ser repetida sem duplicar os nomes):
+
+   ```sql
+   INSERT INTO categorias (nm_categoria, ds_icone)
+   SELECT base.nm_categoria, base.ds_icone
+   FROM (VALUES
+     ('Casa', 'house'),
+     ('Limpeza', 'stars'),
+     ('Tecnologia', 'laptop'),
+     ('Pessoas', 'people'),
+     ('Transporte', 'truck'),
+     ('Beleza e eventos', 'camera')
+   ) AS base(nm_categoria, ds_icone)
+   WHERE NOT EXISTS (
+     SELECT 1 FROM categorias existente
+     WHERE lower(existente.nm_categoria) = lower(base.nm_categoria)
+   );
+   ```
+
+5. Para criar o primeiro ADM, cadastre uma conta normal pelo sistema e promova somente a conta escolhida no SQL Editor:
+
+   ```sql
+   UPDATE usuarios
+   SET tp_usuario = 'admin'
+   WHERE lower(ds_email) = lower('seu-email@exemplo.com')
+     AND st_ativo = true
+   RETURNING id_usuario, nm_usuario, ds_email, tp_usuario;
+   ```
+
+   Confira que a consulta retornou exatamente a conta correta. Não existe cadastro público de administrador; a promoção deve ser feita por alguém com acesso ao Neon.
+
+6. Configure `DB_URL` com a connection string do Neon e `JWT_SECRET` no `.env` local. Não compartilhe nem faça commit do `.env`.
+7. Inicie o backend com `npm start`, acesse `/login` e entre no painel correspondente. A empresa publica vagas e decide candidaturas; o profissional se candidata e acompanha os status; o ADM analisa perfis e gerencia contas, vagas e candidaturas.
 
 ## 📋 Comparação com o PDF
 
@@ -163,7 +228,7 @@ O PDF apresenta a evolução planejada e os entregáveis do projeto. Nem tudo qu
 | Hash de senha com bcrypt e JWT          | Implementado                                                                                         |
 | Filtros e paginação de profissionais    | Implementado                                                                                         |
 | ViaCEP                                  | Implementado nos cadastros e no painel de APIs                                                       |
-| CRUD de vagas e candidaturas            | Apenas tabelas no schema; endpoints não implementados                                                |
+| Publicação de vagas e candidaturas      | Fluxo básico implementado com validação de perfil e status                                            |
 | Contratos e relacionamentos do diagrama | Não há módulo executável correspondente                                                              |
 | Testes QSS com Poku/Playwright          | Suíte criada; `npm i` instala as dependências, mas `npm test` trava sem gerar relatório ou cobertura |
 | Notificações em tempo real/WebSockets   | Não implementadas                                                                                    |
@@ -229,14 +294,16 @@ Aplicada via Google Forms (10 perguntas padrão, escala Likert), de forma remota
 - [x] Cadastro de profissionais e empresas
 - [x] Autenticação com bcrypt e JWT
 - [x] CRUD de perfis e filtros paginados de profissionais
+- [x] Publicação de vagas, candidatura e atualização de status
+- [x] Painéis de empresa, profissional e administração
 - [x] Sessão do frontend com token JWT no localStorage
-- [ ] Fluxos de vagas, candidatura e oferta (há apenas mock no frontend e tabelas no schema)
+- [ ] Fluxo de ofertas diretas e contratos (ainda sem endpoints)
 - [x] Avaliação de usabilidade (SUS: 73,97)
 - [x] Revisão do backlog (RF-006 e RF-008 v1.1)
 
 **Próximas etapas**
 
-- [ ] CRUD de vagas e candidaturas com endpoints completos
+- [ ] Completar autorização por proprietário nas rotas existentes de perfil
 - [ ] Módulo de contratos
 - [ ] Autenticação segura completa: HTTPS e proteção contra XSS/CSRF
 - [ ] Padronizar os elementos visuais entre as telas (corrigir a inconsistência de navegação apontada no SUS)
